@@ -1,0 +1,11 @@
+pandas
+numpy
+scikit-learn
+scipy
+gensim
+sentence-transformers>=2.7
+transformers>=4.51
+torch
+accelerate
+matplotlib
+tqdm

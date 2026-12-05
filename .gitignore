@@ -1,1 +1,14 @@
 .DS_Store
+
+# Lyrics must never be committed (PLAN §0.1)
+data/lyrics/
+data/songs.csv
+
+# Local learning notes
+.vibe-wise/
+
+__pycache__/
+*.pyc
+
+# Claude Code personal settings
+.claude/settings.local.json

@@ -1,0 +1,385 @@
+# PLAN.md — Listening Beyond Emotion: Evaluating Emotional and Situational Similarity in Song Lyrics
+
+> **For Claude Code:** This file is the source of truth. It follows the submitted **Mid Project Proposal (MP Proposal)**, plus a few additions the team agreed on (marked *[addition]*). Work phase by phase (§4). Tasks tagged **[HUMAN]** are done by the students; tasks tagged **[CC]** are implementation. Never fabricate labels, pair ratings, agreement scores, or results. Log completed work, failures, and substitutions in `PROGRESS.md`, one line each, newest first.
+>
+> The previous, larger plan is archived at `docs/PLAN_v1_archive.md`. Ideas from it that are not in this plan are listed as stretch goals or future work in §7.
+
+**Team:** Jocelyn Prieto (jap2333), Themis Cabrera (tjc2193)
+
+---
+
+## 0. Ground Rules
+
+1. **Never commit or print lyrics.** `data/lyrics/`, `data/songs.csv`, and caches stay gitignored. Shareable: song IDs, artists, titles, human labels and ratings, original paraphrases, and aggregate results.
+2. **Never create, guess, or generate human data.** Song labels and pair ratings come only from the students, in `data/annotations/`. Model outputs stay in `results/`.
+3. **Models never see human data.** All methods receive only cleaned lyrics: no titles, artists, labels, or ratings.
+4. **Dev decides, eval reports.** Instruction wording and any settings are chosen on the dev set only and frozen before eval results are computed.
+5. Seed = 13 everywhere (`random`, `numpy`, `torch`, sampling, bootstrap).
+6. Record models, revisions, settings, instruction text, and split information in `results/run_config.json`.
+7. Each method writes per-pair scores to `results/scores/<method>.csv` and one row to `results/summary.csv`.
+8. If a method cannot run, log it in `PROGRESS.md` and continue with the rest.
+9. Don't force results to support the hypotheses. Report undefined metrics as unavailable.
+10. Synthetic or fake data is for smoke tests only: store it separately and never report its metrics.
+
+---
+
+## 1. Research Questions and Hypotheses
+
+**Motivation.** A song can match a listener's emotion while describing an experience that doesn't fit. Sadness about unreturned affection differs from sadness about an ended relationship. We test whether NLP methods can tell these experiences apart, rather than matching songs on emotion alone.
+
+**Research questions**
+
+- **RQ1:** Do situation-focused instructions improve agreement with human judgments of situational similarity, compared with emotion-focused instructions?
+- **RQ2:** Can instruction-based embedders separate experiences within the same broad emotion family?
+- **RQ3:** Which methods most confuse emotional similarity with situational similarity?
+
+**Hypotheses**
+
+- **H1:** Situation-focused embeddings agree more closely with human situation ratings than emotion-focused embeddings.
+- **H2:** Situation-focused embeddings rank emotion traps (strong emotional similarity, different situations) below pairs with strongly similar situations.
+
+**Scope.** Lyrics only: no audio, genre, artist, or listener history. English, romantic and interpersonal relationships. This is a method-comparison experiment, not a recommender. Given the small dataset, findings are exploratory.
+
+---
+
+## 2. Definitions
+
+### 2.1 Song labels
+
+Each annotator gives every song three labels:
+
+| Label | Chosen from | Notes |
+|---|---|---|
+| `emotion` | The 23 emotions below | The emotion family follows automatically |
+| `situation_family` | The situation list built in step 4 | The broad kind of relationship event |
+| `central_experience` | The experiences listed under that family | The specific version, **including the narrator's perspective** |
+
+There is no separate narrator-role label. Perspective is built into each central experience.
+
+**Emotions** (One Stop for Writers Emotion Thesaurus, grouped into 5 families):
+
+| Family | Emotions |
+|---|---|
+| Sorrow | Hurt, Sadness, Longing, Loneliness, Regret, Neglect, Unappreciated |
+| Hostility | Resentment, Bitterness, Anger, Jealousy |
+| Fragility | Insecurity, Anxiety, Vulnerability, Uncertainty |
+| Affection | Love, Adoration, Desire, Giddiness, Hopefulness |
+| Release | Relief, Acceptance, Confidence |
+
+Label the emotion the narrator expresses, not the mood of the music.
+
+**Situations** (built by the students from the One Stop for Writers Conflict Thesaurus, step 4). Example structure only; the real list is **[HUMAN]**:
+
+| Situation family | Central experiences (perspective included) |
+|---|---|
+| Infidelity | Cheated on partner and regrets it; Was cheated on; Suspects cheating |
+
+### 2.2 Pair ratings (the answer key)
+
+Both students read both songs and give each pair **two scores**. Ratings are your own judgment from reading the lyrics. They are **not** computed from the song labels, and you rate without looking at the labels. That is how hand ratings can catch cases where the labels miss something.
+
+**Situation similarity**
+
+| Score | Meaning |
+|---|---|
+| 0 | Different situation family |
+| 1 | Same family, different central experience (this includes differences in perspective) |
+| 2 | Same central experience |
+
+**Emotion similarity** (guide; the final wording lives in the guidelines)
+
+| Score | Meaning |
+|---|---|
+| 0 | Different emotion families |
+| 1 | Same family, different specific emotion (e.g., Regret vs. Longing), or partial overlap |
+| 2 | Same or nearly the same emotion |
+
+### 2.3 Predicted pair types (used only to choose pairs)
+
+Code compares the two songs' **agreed** labels to predict what kind of pair they make. Predicted types decide which pairs get drawn for rating; they are never used as answers.
+
+| Predicted type | Situation labels | Emotion labels | Purpose |
+|---|---|---|---|
+| `SAME_BOTH` | Same central experience | Same emotion family | Expected strong matches |
+| `SAME_SIT_DIFF_EMO` | Same central experience | Different emotion family | Situation match despite a different mood |
+| `FINE_TRAP` | Same family, different central experience | Same emotion family | The harder trap |
+| `BROAD_TRAP` | Different family | Same emotion family | The MP Proposal's emotion trap |
+| `DIFF_BOTH` | Different family | Different emotion family | Easy negatives |
+
+Pairs with the same family, a different central experience, and a different emotion family fit no type and are never drawn.
+
+**Drawing traps (middle option).** For `FINE_TRAP` and `BROAD_TRAP`, draw first from candidates whose songs share the **same specific emotion** (e.g., Regret + Regret), since these are most likely to be rated emotion = 2. Only if there are fewer such candidates than the target, fill the rest from candidates that share just the emotion family (e.g., Regret + Longing). Record which tier each drawn trap came from (`trap_tier = emotion | family`) and report the counts.
+
+### 2.4 Final categories (based on the agreed ratings)
+
+| Category | Agreed ratings |
+|---|---|
+| True match | situation = 2 |
+| Broad trap | emotion = 2, situation = 0 |
+| Fine trap | emotion = 2, situation = 1 |
+
+A pair drawn as a predicted `FINE_TRAP` only counts as a fine trap if its agreed ratings are emotion 2 and situation 1. Report how many of each final category you actually got.
+
+**Worked example.** Song A: the narrator cheated and regrets it. Song B: the narrator was cheated on and regrets the relationship. Both express Regret, so emotion = 2. Same family (infidelity), different central experience, so situation = 1. That makes it a **fine trap**. A true match would be two songs where both narrators were cheated on (situation = 2).
+
+---
+
+## 3. Workflow at a Glance
+
+1. We label all 70 songs.
+2. The script splits them into 15 dev and 55 eval songs.
+3. It makes every pair within each split: 105 dev pairs and 1,485 eval pairs.
+4. It assigns each pair a predicted type from our agreed labels.
+5. It draws 10 dev and 50 eval pairs, using a target count per type.
+6. We rate those 60 pairs, two scores each.
+7. The models score the same pairs, and we compare their scores with our ratings.
+
+The 1,485 eval pairs are only the pool to draw from. Results are computed on the 50 rated eval pairs.
+
+---
+
+## 4. Step-by-Step Plan
+
+### Phase 1: Lyrics
+
+1. **[HUMAN]** Paste the lyrics shown on Spotify for each song in `data/song_pool.csv` into `data/lyrics/<song_id>.txt` (s001–s070).
+2. **[CC]** `src/data.py` produces `data/songs.csv` with `song_id, artist, title, lyrics_raw, lyrics_dedup, lyrics_input`:
+   - Remove section markers (e.g., `[Chorus]`), credits, and blank lines.
+   - `lyrics_dedup` keeps only the first occurrence of each repeated line.
+   - Keep pronouns and negations, and don't lowercase here.
+   - Report average words and tokens per song (with both models' tokenizers) before and after deduplication: `results/lyrics_stats.md`.
+3. **[CC]** Length check: does each song, plus the longer instruction, fit both models' input limits? Check the limits on the model cards **[VERIFY]**.
+   - If a song is too long, `lyrics_input` is the longest opening passage that fits both models, and every method uses that same passage.
+   - Otherwise `lyrics_input = lyrics_dedup`.
+   - Report any shortened songs.
+
+### Phase 2: Labeling scheme
+
+4. **[HUMAN]** Build the situation list from the Conflict Thesaurus: situation families, and under each, central experiences that include the narrator's perspective (see §2.1). Give each a short code, e.g., `INFIDELITY.CHEATED_REGRETS`.
+5. **[HUMAN]** Write `guidelines/annotation_guidelines.md`, containing:
+   - The emotion table.
+   - The situation list, with a one-line definition of each central experience.
+   - The 0/1/2 definitions for situation and emotion (§2.2), and the worked fine-trap example (§2.4).
+   - The rule: rate pairs from the lyrics, without looking at the labels.
+
+   Record later changes in `guidelines/CHANGELOG.md`.
+
+### Phase 3: Song labels
+
+6. **[HUMAN]** Each student labels all 70 songs independently: `emotion`, `situation_family`, `central_experience`, and optional `note`. Files: `data/annotations/labels_jocelyn.csv` and `data/annotations/labels_themis.csv`.
+7. **[CC]** `src/validate_annotations.py` checks:
+   - All 70 songs are present.
+   - Every value is on the lists.
+   - Each central experience belongs to the chosen family.
+   - It also derives `emotion_family`.
+8. **[CC]** *[addition]* Song-label agreement: percent agreement and Cohen's kappa for emotion family, emotion, situation family, and central experience. Output: `results/label_agreement.md`.
+9. **[HUMAN]** Discuss disagreements and agree on one set of labels: `data/annotations/song_labels.csv`.
+
+### Phase 4: Split and pairs
+
+10. **[CC]** `src/splits.py` assigns 15 dev and 55 eval songs (seed 13).
+    - Spread emotion families and situation families across both sets where feasible, and document any deviations.
+    - No song may be in both.
+    - Output: `data/splits.json`.
+11. **[CC]** `src/pairs.py` lists every unordered pair within each split (105 dev, 1,485 eval) and assigns each a predicted type (§2.3) from `song_labels.csv`. Output: `results/pair_candidates.md`, with candidate counts per type and split, and per type with same-artist pairs removed.
+12. **[HUMAN]** Choose target counts per type for the 50 eval pairs after seeing the candidate counts (open decision, §6). Dev uses 2 per type where available.
+13. **[CC]** Randomly draw pairs from each type (seed 13):
+    - No song may appear in more than 3 pairs within a split.
+    - Traps: same-specific-emotion candidates first, then fill from same-family candidates (§2.3).
+    - If a type has fewer candidates than its target, take all of them and document it.
+    - Outputs: `data/pairs_dev.csv` and `data/pairs_eval.csv` (`pair_id, song_a, song_b, predicted_type, trap_tier`).
+    - Blind rating sheets in `data/annotations/`: shuffled order, songs only, no predicted type.
+
+### Phase 5: Pair ratings
+
+14. **[HUMAN]** Each student rates the 10 dev pairs independently (`emotion` 0–2, `situation` 0–2, optional `note`). Compare, then clarify the guidelines. Files: `data/annotations/ratings_dev_<name>.csv`.
+15. **[HUMAN]** Each student rates the 50 eval pairs independently and blind: no labels, no predicted types, no model scores. Files: `data/annotations/ratings_eval_<name>.csv`.
+16. **[CC]** `src/agreement.py`, computed **before** discussion, separately for emotion and situation:
+    - Percent exact agreement.
+    - *[addition]* Linear-weighted Cohen's kappa (`sklearn.metrics.cohen_kappa_score(a, b, weights="linear")`).
+    - Confusion tables.
+    - Output: `results/agreement.md`.
+17. **[HUMAN]** Discuss disagreements using the lyrics and agree on one rating per pair: `data/annotations/pair_gold_dev.csv` and `data/annotations/pair_gold_eval.csv`. Unresolved pairs are excluded from scored evaluation, and the count is reported.
+
+### Phase 6: Methods (can start during Phase 5; models never see human data)
+
+Every method lives in `src/methods/<name>.py`, exposes `score_pairs(songs_df, pairs_df) -> pd.Series` (symmetric, higher = more similar), uses `lyrics_input`, L2-normalizes its vectors, and scores pairs with cosine similarity.
+
+| Method ID | Owner | Description |
+|---|---|---|
+| `tfidf` | Jocelyn | Lexical baseline |
+| `bge_m3` | Jocelyn | `BAAI/bge-m3` dense embeddings (1,024 dimensions), no instruction |
+| `qwen3_emo` | Themis | `Qwen/Qwen3-Embedding-0.6B`, last-token pooling, emotion instruction |
+| `qwen3_sit` | Themis | Same model, situation instruction |
+
+18. **[CC] Jocelyn — `tfidf`:**
+    - `TfidfVectorizer(lowercase=True, stop_words=None, token_pattern=r"(?u)\b\w+\b")`. This keeps pronouns, negations, and one-letter words such as "i".
+    - Fit the vocabulary and IDF on the 15 dev songs only, then transform eval songs unchanged. Out-of-vocabulary words are ignored.
+    - *[addition]* Report vocabulary coverage: the share of eval-song word tokens found in the dev vocabulary.
+19. **[CC] Jocelyn — `bge_m3`:** dense vectors only, encoded without any instruction.
+20. **[CC] Themis — `qwen3_emo` and `qwen3_sit`:**
+    - Instruction text lives in `prompts/qwen3_emotion.txt` and `prompts/qwen3_situation.txt`.
+    - Emotion instruction: focus on the dominant feelings expressed in the lyrics.
+    - Situation instruction: focus on what happens, the narrator's role, and the relationship's status.
+    - Both songs in a pair get the same instruction (symmetric encoding).
+    - Use the model card's instruction format **[VERIFY]**.
+21. **[HUMAN + CC] Dev check:**
+    - Run all methods on the 10 dev pairs, check scores look sensible, and finalize the instruction wording.
+    - Then freeze: write `results/run_config.json` with model names, revisions, instruction text, TF-IDF settings, seed, split, and truncation stats.
+    - No changes after this point.
+22. **Stretch** (only if time allows; label clearly as extra):
+    - `random`: seeded random scores, to show what chance looks like.
+    - `qwen3_none`: Qwen3 with no instruction, to show whether *any* instruction changes the results.
+    - `tfidf_all`: a TF-IDF variant whose vocabulary is fit on all 70 songs' lyrics (no labels used). Label it as transductive.
+
+### Phase 7: Evaluation (Jocelyn owns the pipeline)
+
+All metrics use the agreed eval ratings (`pair_gold_eval.csv`), the same pairs for every method.
+
+23. **[CC]** `src/evaluate.py` → `results/summary.csv`, one row per method:
+    - Spearman correlation (and p-value) between method scores and **situation** ratings: the main result.
+    - Spearman correlation with **emotion** ratings, reported separately.
+    - *[addition]* Pearson as a secondary number.
+24. **[CC]** *[addition]* Paired bootstrap for the main comparison:
+    - Resample the eval pairs with replacement 10,000 times (seed 13) and recompute ρ(`qwen3_sit`) − ρ(`qwen3_emo`) for situation (and for emotion).
+    - Report the 95% interval in `results/bootstrap.md`.
+    - Note as a limitation that pairs share songs, so they are not fully independent.
+25. **[CC]** *[addition]* Same-artist check: rerun steps 23–24 excluding pairs whose songs share any artist (split collaborations on ", ").
+26. **[CC]** Emotion traps → `results/traps.md`:
+    - For each method and each trap category (broad, fine; §2.4), compare every trap with every true match.
+    - Report the share of those comparisons where the method scores the trap lower (ties count 0.5). 0.5 = can't tell them apart; 1.0 = always ranks the trap lower.
+    - Report the number of traps and true matches. If a category is empty, report it as unavailable.
+27. **[CC]** RQ2 subset:
+    - Count eval pairs whose songs share an emotion family (from agreed labels).
+    - Report each method's Spearman with situation ratings within that subset, if it has enough pairs to be meaningful.
+28. **[CC]** Figures in `results/figures/`: each method's scores grouped by situation rating (strip or box plot), and the same by emotion rating.
+
+### Phase 8: Analysis and report
+
+29. **[HUMAN]** Error analysis: for each method, read the trap pairs it scored highest and the true matches it scored lowest. Explain in your own words (paraphrase, never quote lyrics) what likely fooled it.
+30. **[HUMAN]** Write the report (`reports/`) following §8. Interpret results as exploratory.
+
+---
+
+## 5. Analysis Notes
+
+- **Why Spearman:** ratings are ordered categories (0/1/2), and each method's cosine values sit on a different range. Spearman only compares order. With 50 pairs, ρ needs to be roughly 0.28 or more to reach p < 0.05, and a single ρ near 0.4 has a 95% interval of roughly 0.14–0.61, so small differences between methods will not be distinguishable.
+- **Cosine scores are not comparable across methods.** Compare each method's ordering, never raw score levels between methods.
+- **The sample is designed, not random.** Traps are over-represented on purpose. Results describe performance on a test built around emotion traps, not on all possible song pairs.
+- **Agreement before discussion is the reliability number.** Discussion produces the answer key but inflates agreement, so report the pre-discussion numbers.
+
+---
+
+## 6. Open Decisions [HUMAN]
+
+| Decision | When needed |
+|---|---|
+| Situation families and perspective-specific central experiences | Step 4 |
+| Target count per predicted type for the 50 eval pairs | Step 12, after seeing candidate counts |
+| Whether to add a small set of triplet judgments (anchor + two candidates) for emotion traps | Before Phase 5 |
+| Which stretch methods to run | After step 21 |
+
+---
+
+## 7. Stretch Goals and Future Work
+
+From the archived plan (`docs/PLAN_v1_archive.md`), not part of the core study:
+
+- More baselines: bag-of-words, GloVe, BGE-M3 with a situation prefix.
+- More Qwen3 instructions: broad situation, fine situation, joint emotion + situation.
+- Describe-then-embed (generate a situation description, then embed it), LLM pairwise judgments, LLM label-then-compare.
+- Ranking metrics (nDCG, MRR) over all pairs, which would need labels for every pair.
+- Larger song pool (also improves the TF-IDF vocabulary), more annotators, triplet-based judgments, listener-provided descriptions.
+
+---
+
+## 8. Report
+
+Sections: Introduction · Related Work · Data and Annotation · Methods · Experimental Setup · Results · Error Analysis · Limitations · Future Work · Team Contributions.
+
+**Limitations to discuss:**
+- Small, deliberately selected pair sample.
+- Two annotators.
+- Subjective lyric interpretation.
+- A project-designed situation scheme (don't present it as externally validated).
+- Artist overlap.
+- Lyrics only.
+- English only.
+- Possible model familiarity with popular songs.
+- A small TF-IDF vocabulary from 15 dev songs.
+
+**References.** Mark every unchecked citation `[VERIFY]`.
+- From the MP Proposal: Janata et al. (2007); Hu & Downie (2010); Akella & Moh (2019); Subbiah et al. (2026, ToMStories); John et al. (2019); Chen et al. (2024, BGE-M3); Zhang et al. (2025, Qwen3 Embedding).
+- Candidates from the literature search:
+  - LyricSIM (2023), human similarity ratings for lyric pairs.
+  - Shen et al. (2023), EmpathicStories: separate event/emotion ratings for story pairs; low chance-corrected agreement.
+
+**Response to proposal feedback** (update before submission to match what was actually done):
+
+| Feedback | Response |
+|---|---|
+| Why situation? | Motivated by autobiographical memory and personal relevance (Janata et al.) |
+| Creative language / content–style disentanglement | Related work on separating content from style (John et al. 2019) |
+| Define what counts as the same situation | Situation families with perspective-specific central experiences; 0/1/2 situation scale |
+| Address partial matches | Situation 1 = same family, different central experience; emotion rated separately |
+| Training split unnecessary | Dev/eval only (15/55 songs), no training |
+| Prompting is noisy | No LLM prompting in the core study; instructions fixed on dev before eval |
+| Try retrieval embedders with situation instructions | BGE-M3 baseline; Qwen3 with emotion vs. situation instructions |
+| Get data early | Fixed 70-song playlist; lyrics collected manually |
+| Compare manual pair judgments with model outputs | 60 hand-rated pairs are the answer key for all methods |
+| Use two students | Song labels and pair ratings by both; methods split by owner |
+
+---
+
+## 9. Repository Layout
+
+```text
+data/
+  song_pool.csv            70 songs (students' file)
+  playlist_inventory.csv
+  lyrics/                  gitignored
+  songs.csv                gitignored
+  splits.json
+  pairs_dev.csv, pairs_eval.csv
+  annotations/             all human data: labels_*, song_labels, ratings_*, pair_gold_*
+guidelines/                annotation_guidelines.md, CHANGELOG.md
+prompts/                   qwen3_emotion.txt, qwen3_situation.txt
+src/
+  data.py, splits.py, validate_annotations.py, agreement.py, pairs.py, evaluate.py
+  methods/ tfidf.py, bge_m3.py, qwen3emb.py (+ stretch methods)
+results/                   summary.csv, scores/, figures/, *.md, run_config.json
+reports/                   report drafts
+docs/PLAN_v1_archive.md    previous plan
+tests/
+```
+
+**Commands**
+
+```bash
+pip install -r requirements.txt
+python -m src.data
+python -m src.validate_annotations
+python -m src.agreement --labels            # song-label agreement
+python -m src.splits
+python -m src.pairs                         # candidates + draw
+python -m src.agreement --ratings           # pair-rating agreement
+python -m src.evaluate --methods tfidf bge_m3 qwen3_emo qwen3_sit
+pytest
+```
+
+**Dependencies:** `requirements.txt` (pandas, numpy, scikit-learn, scipy, sentence-transformers, transformers, torch, accelerate, matplotlib, tqdm). Note any additions and why in `PROGRESS.md`. `gensim` is only needed for the GloVe stretch method.
+
+**Compute:** Qwen3-Embedding-0.6B and BGE-M3 should run on CPU for 70 songs. If a model fails, log it and continue with the others.
+
+**Smoke test:** before human data exists, test the pipeline with clearly fake labels and ratings stored in `tests/fixtures/`. Never report their metrics.
+
+**Required unit tests**
+- Pair scores are symmetric.
+- No song appears in both dev and eval; pairs stay within a split.
+- Predicted-type assignment on hand-made label cases, including pairs that fit no type.
+- Pair draw respects targets and the 3-pairs-per-song cap, and is reproducible with seed 13.
+- Annotation validation rejects unknown values and experiences that don't belong to the chosen family.
+- Agreement and weighted kappa on a small known example.
+- TF-IDF keeps "i", "not", and pronouns.
+- Trap metric on toy data, including ties and empty categories (reported as unavailable).
+- Same-artist detection handles collaborations ("Ariana Grande, Big Sean").
