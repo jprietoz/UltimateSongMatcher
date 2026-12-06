@@ -2,6 +2,15 @@
 
 One line per completed task, newest first.
 
+- 2026-12-06: All 70 lyric files in data/lyrics/ (s001–s070, cleaned to partner's format: no section tags/blank lines, repeats kept). Renumbered local files to match song_pool IDs; deleted duplicate Second Best (partner zip s042). src/data.py rerun on 70 songs -> data/songs.csv, results/lyrics_stats.md. Originals of s001–s035 in data/lyrics/_original/ (gitignored; old 0-based names).
+
+- 2026-12-06: src/data.py written and run: 35 songs (s001–s035) -> data/songs.csv + results/lyrics_stats.md (words only; tokenizer counts and length check = PLAN step 3 still to do). Removes section markers, Genius links/junk, blank lines; dedups repeated lines. Flag: s025 has 1 line containing an artist name (probably lyric; human check). Lyrics s036–s070 not pasted yet.
+
+- 2026-12-06: Created 35 empty data/lyrics/s001–s035.txt templates and data/lyrics_links.csv (best-guess Genius URLs, unverified: site returns 403 to scripts). Lyrics for s001–s035 to be pasted by student; Drive upload not done (no Drive connector).
+- 2026-12-06: Removed all 25 `(→ genius.com)` suffix markers from data/lyrics/s001.txt.
+- 2026-12-06: Scanned all 35 lyric files in data/lyrics/; no remaining Genius/source-marker text was found.
+- 2026-12-06: Split the 35 lyric batches in data/lyrics/s001.txt on `\\next` markers into s001.txt-s035.txt; verified no `\\next` markers remain in the lyric files.
+
 - 2026-12-05: CLAUDE.md hard rule added: at ~10% usage left, stop, log done/in-progress work here, commit + push with a `handoff:` message; also commit + push after each PLAN §4 step.
 
 - 2026-12-05: PLAN §2.3/step 13: traps drawn from same-specific-emotion candidates first, then same-family to fill (`trap_tier` column); removed that item from §6 open decisions.
