@@ -68,11 +68,27 @@ There is no separate narrator-role label. Perspective is built into each central
 
 Label the emotion the narrator expresses, not the mood of the music.
 
-**Situations** (built by the students from the One Stop for Writers Conflict Thesaurus, step 4). Example structure only; the real list is **[HUMAN]**:
+**Situations** (built by the students in step 4, agreed by both on 2026-12-08). Entries come from the One Stop for Writers Conflict and Character Motivation Thesauruses; names marked *(adapted)* are not exact thesaurus titles. One-line definitions and short codes live in `guidelines/annotation_guidelines.md`.
 
-| Situation family | Central experiences (perspective included) |
+| Situation family | Central experiences |
 |---|---|
-| Infidelity | Cheated on partner and regrets it; Was cheated on; Suspects cheating |
+| Separation (no stated cause) | Still attached *(adapted)*; Moved on *(adapted)* |
+| Betrayal & Replacement | Being cheated on; Seeing an ex with someone new; Being lied to (deception or broken trust) |
+| Imbalance & Control | Being taken for granted; Being manipulated; A partner being unwilling to commit; Pursuing or staying in a toxic relationship *(adapted from "Pursuing a toxic desire")* |
+| Unattainable Love | Not chosen by a love interest *(adapted: merges "Being rejected by a potential love interest" and "A love interest taking up with someone else")*; Having feelings for someone one shouldn't; A romance being stymied |
+| Self-Worth | Experiencing a crisis of self-doubt (includes being unable to forgive oneself); Self-reconciliation *(adapted: merges "Forgiving oneself" and "Discovering one's true self")*; Being accepted by others |
+| Union | Pursuing a lifelong partner *(adapted)*; Having found a lifelong partner *(adapted; both from "Finding a lifelong partner")* |
+| Unclear / Not represented | (none) |
+
+**Labeling rules** (students' decisions):
+- **Sorting:** one situation per song. If the relationship has a problem, use a problem-side family; otherwise, Union.
+- **Focus:** use a cause family (Betrayal, Imbalance) only if the lyrics center on that cause. Otherwise an ended relationship is Separation.
+- **Arc:** each family holds its situation from problem through recovery. Whether the narrator has healed is a central experience, never a separate family. Feelings go in the emotion label.
+- **Specific first:** choose the most specific experience that fits; fall back to the broader one otherwise.
+- **Defined by what happens, not by feeling.** Check: an experience must be able to occur with different emotions (e.g., a "moved on" song can be sad).
+- **Tie-breaks:** "feelings for someone one shouldn't" if the obstacle is who the person is, "stymied" if it is circumstances. Abandonment without deception → Separation. Friendship-only songs → Unclear.
+- **Perspective:** built into experiences where it applies. For Separation, the narrator's current stance (still attached / moved on) is the perspective. Known gap: no experience for the narrator as wrongdoer in Betrayal (such songs fall back to Separation).
+- **After agreed labels:** merge any central experience with fewer than 2 songs into its nearest neighbor and log it in `guidelines/CHANGELOG.md`.
 
 ### 2.2 Pair ratings (the answer key)
 
@@ -155,7 +171,10 @@ The 1,485 eval pairs are only the pool to draw from. Results are computed on the
 
 ### Phase 2: Labeling scheme
 
-4. **[HUMAN]** Build the situation list from the Conflict Thesaurus: situation families, and under each, central experiences that include the narrator's perspective (see §2.1). Give each a short code, e.g., `INFIDELITY.CHEATED_REGRETS`.
+4. **[HUMAN] Done 2026-12-08.** Situation list in §2.1, agreed by both students. How it was built:
+   - Filtered the Conflict Thesaurus by its "relationship friction" tag, and added Character Motivation Thesaurus entries to cover conflict-free (positive) songs.
+   - Drafted candidate families with LLM help (Fable 5.1) from four public Spotify playlists, **not** the project playlist, using titles and artists only. The students then chose, merged, renamed, and dropped every family and experience themselves. The LLM never labeled project songs, and its rough counts are not reported as data.
+   - Still to do: give each experience a short code (e.g., `SEPARATION.STILL_ATTACHED`), and verify the thesaurus titles against the site.
 5. **[HUMAN]** Write `guidelines/annotation_guidelines.md`, containing:
    - The emotion table.
    - The situation list, with a one-line definition of each central experience.
@@ -274,7 +293,7 @@ All metrics use the agreed eval ratings (`pair_gold_eval.csv`), the same pairs f
 
 | Decision | When needed |
 |---|---|
-| Situation families and perspective-specific central experiences | Step 4 |
+| How to rate the situation of a pair when one song fits two situations | Step 5 (guidelines) |
 | Target count per predicted type for the 50 eval pairs | Step 12, after seeing candidate counts |
 | Whether to add a small set of triplet judgments (anchor + two candidates) for emotion traps | Before Phase 5 |
 | Which stretch methods to run | After step 21 |
@@ -301,7 +320,7 @@ Sections: Introduction · Related Work · Data and Annotation · Methods · Expe
 - Small, deliberately selected pair sample.
 - Two annotators.
 - Subjective lyric interpretation.
-- A project-designed situation scheme (don't present it as externally validated).
+- A project-designed situation scheme (don't present it as externally validated). Candidate categories were drafted with LLM help from four emotion-framed public playlists, using model recall rather than lyrics; the thesaurus was written for fiction writers and covers some situations unevenly.
 - Artist overlap.
 - Lyrics only.
 - English only.
@@ -323,7 +342,7 @@ Sections: Introduction · Related Work · Data and Annotation · Methods · Expe
 | Define what counts as the same situation | Situation families with perspective-specific central experiences; 0/1/2 situation scale |
 | Address partial matches | Situation 1 = same family, different central experience; emotion rated separately |
 | Training split unnecessary | Dev/eval only (15/55 songs), no training |
-| Prompting is noisy | No LLM prompting in the core study; instructions fixed on dev before eval |
+| Prompting is noisy | No LLM prompting in the core study; instructions fixed on dev before eval. An LLM only helped draft candidate situation categories from external playlists; all labels and ratings are human |
 | Try retrieval embedders with situation instructions | BGE-M3 baseline; Qwen3 with emotion vs. situation instructions |
 | Get data early | Fixed 70-song playlist; lyrics collected manually |
 | Compare manual pair judgments with model outputs | 60 hand-rated pairs are the answer key for all methods |
