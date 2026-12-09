@@ -4,7 +4,7 @@
 
 Checks data/annotations/labels_<annotator>.csv and, if present, song_labels.csv:
   - every song in data/song_pool.csv is present exactly once (no extra IDs),
-  - emotion is one of the 20 emotions (guidelines/emotions.csv),
+  - emotion is one of the 15 emotions (guidelines/emotions.csv),
   - situation_family is a family code and central_experience an experience code
     (guidelines/situations.csv), and the experience belongs to the family.
 `emotion_family` is derived from the emotion; files are never rewritten.

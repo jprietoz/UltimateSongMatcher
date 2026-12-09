@@ -13,7 +13,7 @@ def form():
         cols += [f"{s} · Emotion", f"{s} · Central experience", f"{s} · Note (optional)"]
     rows = [
         ["2026/03/01 10:00:00", "Jocelyn", "Sorrow — Regret", SEP, "first", "Anger", BET, ""],
-        ["2026/03/02 09:00:00", "Themis", "Sorrow — Sadness", SEP, "", "Resentment", BET, "n"],
+        ["2026/03/02 09:00:00", "Themis", "Sorrow — Sadness", SEP, "", "Bitterness", BET, "n"],
         # later resubmission by Jocelyn wins
         ["2026/03/03 12:00:00", "Jocelyn", "Sorrow — Longing", BET, "second", "Anger", SEP, ""],
     ]

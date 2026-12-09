@@ -85,11 +85,11 @@ def draw(cands: pd.DataFrame, targets: dict[str, int], cap: int = CAP,
             continue
         pool = cands[cands.predicted_type == t]
         if t in TRAP_TYPES:
-            order = [rng.permutation(pool.index[pool.trap_tier == tier].to_numpy())
+            order = [rng.permutation(np.array(pool.index[pool.trap_tier == tier]))
                      for tier in ("emotion", "family")]
             order = np.concatenate(order)
         else:
-            order = rng.permutation(pool.index.to_numpy())
+            order = rng.permutation(np.array(pool.index))
         got = 0
         for i in order:
             if got >= want:
