@@ -102,9 +102,9 @@ def freeze(force: bool) -> None:
     instr = {k: (PROMPTS / f).read_text(encoding="utf-8").strip() for k, f in PROMPT_FILES.items()}
     cfg = dict(
         seed=SEED,
-        models={"bge_m3": {"name": bge_m3.MODEL, "revision": bge_m3.REVISION,
+        models={"bge_m3": {"name": bge_m3.MODEL, "revision": bge_m3.REVISION, "dtype": bge_m3.DTYPE,
                            "max_seq_length": bge_m3.MAX_SEQ_LENGTH, "pooling": "cls", "instruction": None},
-                "qwen3": {"name": qwen3emb.MODEL, "revision": qwen3emb.REVISION,
+                "qwen3": {"name": qwen3emb.MODEL, "revision": qwen3emb.REVISION, "dtype": qwen3emb.DTYPE,
                           "max_seq_length": qwen3emb.MAX_SEQ_LENGTH, "pooling": "last_token"}},
         instructions=instr,
         prompts_sha256={k: hashlib.sha256(v.encode("utf-8")).hexdigest() for k, v in instr.items()},

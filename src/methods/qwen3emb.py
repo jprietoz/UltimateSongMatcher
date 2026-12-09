@@ -10,6 +10,7 @@ from src.methods.base import cached_embed, cosine_scores
 MODEL = "Qwen/Qwen3-Embedding-0.6B"
 REVISION = "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3"
 MAX_SEQ_LENGTH = 32768
+DTYPE = "float32"  # fixed explicitly; Qwen3 otherwise loads in bfloat16 on CPU
 _model = None
 
 
@@ -26,7 +27,8 @@ def _load():
     if _model is None:
         from sentence_transformers import SentenceTransformer
         set_seed()
-        _model = SentenceTransformer(MODEL, revision=REVISION, device="cpu")
+        _model = SentenceTransformer(MODEL, revision=REVISION, device="cpu",
+                                     model_kwargs={"dtype": DTYPE})
         _model.max_seq_length = MAX_SEQ_LENGTH
     return _model
 
@@ -39,7 +41,7 @@ def embed(songs_df: pd.DataFrame, instruction: str, method: str) -> dict[str, np
         return _load().encode(texts, prompt=prompt, batch_size=1, normalize_embeddings=True,
                               show_progress_bar=False)
 
-    return cached_embed(method, items, MODEL, REVISION, instruction, enc)
+    return cached_embed(method, items, MODEL, f"{REVISION}+{DTYPE}", instruction, enc)
 
 
 def score_with(songs_df, pairs_df, instruction, method) -> pd.Series:

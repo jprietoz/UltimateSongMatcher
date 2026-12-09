@@ -2,6 +2,7 @@
 
 One line per completed task, newest first.
 
+- 2026-12-08: Both embedding models now load in float32 explicitly (Qwen3 had defaulted to bfloat16 on CPU); dtype is part of the cache key and of run_config.json. All 70 songs re-embedded (~1 min on CPU); results/embedding_check.md updated (aggregate cosines nearly unchanged).
 - 2026-12-08: All [CC] code that doesn't need human data is written and tested (67 tests incl. an end-to-end smoke test on FAKE fixtures in tests/fixtures/): src/common.py, validate_annotations.py, import_form.py (Google Form CSV -> labels_<name>.csv), agreement.py (steps 8, 16), splits.py (10), pairs.py (11, 13 + blind rating sheets), length_check.py (3), methods/{tfidf,bge_m3,qwen3emb,qwen3_emo,qwen3_sit}.py (18–20), run_methods.py (scoring + `--freeze` for run_config.json), evaluate.py (23–28; refuses eval unless prompts match frozen run_config). Every CLI exits cleanly with a "[HUMAN] step needed" message while labels/ratings are missing.
 - 2026-12-08: Step 3 done: limits bge-m3 8192 (card/config), Qwen3-0.6B 32768 (config max_position_embeddings); mean tokens after dedup 318 (bge) / 304 (qwen), max 1297; no song shortened, lyrics_input = lyrics_dedup (results/length_check.md). Step 2 token counts now in that file.
 - 2026-12-08: Embeddings for all 70 songs cached (cache/, gitignored) for bge_m3, qwen3_emo, qwen3_sit; aggregate cosine ranges in results/embedding_check.md. Pinned revisions: bge-m3 5617a9f6, Qwen3-Embedding-0.6B 97b0c614. Runs on CPU in a project .venv (gitignored).
