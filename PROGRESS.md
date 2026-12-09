@@ -2,6 +2,8 @@
 
 One line per completed task, newest first.
 
+- 2026-12-08: Step 5 scaffolding: guidelines/annotation_guidelines.md (DRAFT v0 template, definitions blank for annotators) + .pdf (scripts/build_guidelines_pdf.py, headless Chrome + `markdown`, already installed), guidelines/situations.csv (18 options with codes), emotions.csv, CHANGELOG.md. scripts/build_label_form.py generates scripts/make_label_form.gs (Apps Script: 70 song pages, emotion + experience dropdowns, note; no lyrics). Dry-run with stubs only; not yet run in Google. Step 5 itself still [HUMAN].
+
 - 2026-12-08: PLAN step 4 done [HUMAN]: situation scheme agreed by Jocelyn and Themis (6 families, 17 central experiences + Unclear, labeling rules). PLAN §2.1 table/rules, step 4 method note (thesaurus filter + LLM-assisted drafting from 4 external playlists, never project songs), §6 (new open item: pair rating when a song fits two situations), §8 feedback row and limitations updated. Still to do: short codes, verify thesaurus titles.
 
 - 2026-12-06: All 70 lyric files in data/lyrics/ (s001–s070, cleaned to partner's format: no section tags/blank lines, repeats kept). Renumbered local files to match song_pool IDs; deleted duplicate Second Best (partner zip s042). src/data.py rerun on 70 songs -> data/songs.csv, results/lyrics_stats.md. Originals of s001–s035 in data/lyrics/_original/ (gitignored; old 0-based names).

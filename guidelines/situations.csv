@@ -1,0 +1,19 @@
+family_code,family,experience_code,experience,source
+SEPARATION,Separation (no stated cause),SEPARATION.STILL_ATTACHED,Still attached,adapted
+SEPARATION,Separation (no stated cause),SEPARATION.MOVED_ON,Moved on,adapted
+BETRAYAL,Betrayal & Replacement,BETRAYAL.CHEATED_ON,Being cheated on,Conflict Thesaurus
+BETRAYAL,Betrayal & Replacement,BETRAYAL.EX_WITH_SOMEONE_NEW,Seeing an ex with someone new,Conflict Thesaurus
+BETRAYAL,Betrayal & Replacement,BETRAYAL.LIED_TO,Being lied to,Conflict Thesaurus
+IMBALANCE,Imbalance & Control,IMBALANCE.TAKEN_FOR_GRANTED,Being taken for granted,Conflict Thesaurus
+IMBALANCE,Imbalance & Control,IMBALANCE.MANIPULATED,Being manipulated,Conflict Thesaurus
+IMBALANCE,Imbalance & Control,IMBALANCE.PARTNER_WONT_COMMIT,A partner being unwilling to commit,Conflict Thesaurus
+IMBALANCE,Imbalance & Control,IMBALANCE.TOXIC_RELATIONSHIP,Pursuing or staying in a toxic relationship,adapted (Pursuing a toxic desire)
+UNATTAINABLE,Unattainable Love,UNATTAINABLE.NOT_CHOSEN,Not chosen by a love interest,adapted (Being rejected by a potential love interest + A love interest taking up with someone else)
+UNATTAINABLE,Unattainable Love,UNATTAINABLE.FORBIDDEN_FEELINGS,Having feelings for someone one shouldn't,Conflict Thesaurus
+UNATTAINABLE,Unattainable Love,UNATTAINABLE.STYMIED,A romance being stymied,Conflict Thesaurus
+SELF_WORTH,Self-Worth,SELF_WORTH.SELF_DOUBT,Experiencing a crisis of self-doubt,Conflict Thesaurus
+SELF_WORTH,Self-Worth,SELF_WORTH.SELF_RECONCILIATION,Self-reconciliation,adapted (Forgiving oneself + Discovering one's true self)
+SELF_WORTH,Self-Worth,SELF_WORTH.ACCEPTED_BY_OTHERS,Being accepted by others,Motivation Thesaurus
+UNION,Union,UNION.PURSUING,Pursuing a lifelong partner,adapted (Finding a lifelong partner)
+UNION,Union,UNION.FOUND,Having found a lifelong partner,adapted (Finding a lifelong partner)
+UNCLEAR,Unclear / Not represented,UNCLEAR.NONE,Unclear / Not represented,-
