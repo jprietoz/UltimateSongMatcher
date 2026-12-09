@@ -2,6 +2,7 @@
 
 One line per completed task, newest first.
 
+- 2026-12-08: Vulnerability merged into Insecurity (Jocelyn; Themis to confirm): 14 emotions; Fragility = Insecurity, Uncertainty. Form, PDF, fixtures regenerated; 67 tests pass.
 - 2026-12-08: Emotion list reduced again 20 → 15 (Jocelyn's decision; Themis to confirm): Resentment → Bitterness, Anxiety → Insecurity, Adoration + Giddiness → Love, Relief → Acceptance; Uncertainty and Vulnerability kept. Final: Sorrow (Sadness, Longing, Regret, Neglect), Hostility (Bitterness, Anger, Jealousy), Fragility (Insecurity, Vulnerability, Uncertainty), Affection (Love, Desire, Hopefulness), Release (Acceptance, Confidence). Form, PDF, fixtures regenerated. Bug fix: src/pairs.py draw crashed on read-only index arrays under pandas 3 (copy before permuting).
 - 2026-12-08: Emotion list reduced 23 → 20 (Jocelyn's decision; Themis to confirm): Sorrow = Sadness, Longing, Regret, Neglect (Hurt → Sadness, Loneliness → Longing, Unappreciated → Neglect). Updated guidelines/emotions.csv, PLAN §2.1, CLAUDE.md, annotation_guidelines.md + PDF, CHANGELOG (reason left blank), regenerated scripts/make_label_form.gs and fake fixtures. 67 tests pass.
 - 2026-12-08: Both embedding models now load in float32 explicitly (Qwen3 had defaulted to bfloat16 on CPU); dtype is part of the cache key and of run_config.json. All 70 songs re-embedded (~1 min on CPU); results/embedding_check.md updated (aggregate cosines nearly unchanged).

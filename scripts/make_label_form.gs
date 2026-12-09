@@ -363,7 +363,6 @@ const EMOTIONS = [
  "Hostility — Anger",
  "Hostility — Jealousy",
  "Fragility — Insecurity",
- "Fragility — Vulnerability",
  "Fragility — Uncertainty",
  "Affection — Love",
  "Affection — Desire",

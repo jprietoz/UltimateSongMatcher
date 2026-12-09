@@ -50,7 +50,7 @@ Each annotator gives every song three labels:
 
 | Label | Chosen from | Notes |
 |---|---|---|
-| `emotion` | The 15 emotions below | The emotion family follows automatically |
+| `emotion` | The 14 emotions below | The emotion family follows automatically |
 | `situation_family` | The situation list built in step 4 | The broad kind of relationship event |
 | `central_experience` | The experiences listed under that family | The specific version, **including the narrator's perspective** |
 
@@ -62,11 +62,11 @@ There is no separate narrator-role label. Perspective is built into each central
 |---|---|
 | Sorrow | Sadness, Longing, Regret, Neglect |
 | Hostility | Bitterness, Anger, Jealousy |
-| Fragility | Insecurity, Vulnerability, Uncertainty |
+| Fragility | Insecurity, Uncertainty |
 | Affection | Love, Desire, Hopefulness |
 | Release | Acceptance, Confidence |
 
-Label the emotion the narrator expresses, not the mood of the music. The list was reduced from 23 to 15 emotions on 2026-12-08: Hurt → Sadness, Loneliness → Longing, Unappreciated → Neglect, Resentment → Bitterness, Anxiety → Insecurity, Adoration and Giddiness → Love, Relief → Acceptance (see `guidelines/CHANGELOG.md`).
+Label the emotion the narrator expresses, not the mood of the music. The list was reduced from 23 to 14 emotions on 2026-12-08: Hurt → Sadness, Loneliness → Longing, Unappreciated → Neglect, Resentment → Bitterness, Anxiety and Vulnerability → Insecurity, Adoration and Giddiness → Love, Relief → Acceptance (see `guidelines/CHANGELOG.md`).
 
 **Situations** (built by the students in step 4, agreed by both on 2026-12-08). Entries come from the One Stop for Writers Conflict and Character Motivation Thesauruses; names marked *(adapted)* are not exact thesaurus titles. One-line definitions and short codes live in `guidelines/annotation_guidelines.md`.
 

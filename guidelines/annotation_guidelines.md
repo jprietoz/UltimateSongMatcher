@@ -16,7 +16,7 @@
 
 | Field | Choose from | Notes |
 |---|---|---|
-| Emotion | The 15 emotions in Section 3 | The emotion family follows automatically |
+| Emotion | The 14 emotions in Section 3 | The emotion family follows automatically |
 | Central experience | The 18 options in Section 4 | The situation family follows automatically |
 | Note (optional) | Free text | Doubts, a second situation, anything unusual. Paraphrase only |
 
@@ -26,7 +26,7 @@
 |---|---|
 | Sorrow | Sadness, Longing, Regret, Neglect |
 | Hostility | Bitterness, Anger, Jealousy |
-| Fragility | Insecurity, Vulnerability, Uncertainty |
+| Fragility | Insecurity, Uncertainty |
 | Affection | Love, Desire, Hopefulness |
 | Release | Acceptance, Confidence |
 

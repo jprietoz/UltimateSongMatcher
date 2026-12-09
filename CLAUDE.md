@@ -23,7 +23,7 @@ Team: Jocelyn Prieto, Themis Cabrera.
   Also commit and push after each completed PLAN §4 step, so little is lost if a session ends without warning.
 
 ## Key definitions (PLAN §2)
-- Song labels (per song, per annotator): `emotion` (15 emotions; `emotion_family` derived: Sorrow, Hostility, Fragility, Affection, Release), `situation_family`, `central_experience` (perspective is built into the experience; there is no separate narrator-role label).
+- Song labels (per song, per annotator): `emotion` (14 emotions; `emotion_family` derived: Sorrow, Hostility, Fragility, Affection, Release), `situation_family`, `central_experience` (perspective is built into the experience; there is no separate narrator-role label).
 - Pair ratings (by hand, two per pair, 0/1/2): situation 0 = different family, 1 = same family but different central experience, 2 = same central experience. Emotion 0 = different family, 1 = same family but different emotion or partial overlap, 2 = same or nearly the same emotion. Ratings are judged from the lyrics, never computed from labels.
 - Predicted pair types (from agreed labels, used only to draw pairs): `SAME_BOTH`, `SAME_SIT_DIFF_EMO`, `FINE_TRAP`, `BROAD_TRAP`, `DIFF_BOTH`.
 - Final categories (from agreed ratings): true match = situation 2; broad trap = emotion 2 and situation 0; fine trap = emotion 2 and situation 1.
