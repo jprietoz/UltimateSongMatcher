@@ -355,13 +355,10 @@ const SONGS = [
  }
 ];
 const EMOTIONS = [
- "Sorrow — Hurt",
  "Sorrow — Sadness",
  "Sorrow — Longing",
- "Sorrow — Loneliness",
  "Sorrow — Regret",
  "Sorrow — Neglect",
- "Sorrow — Unappreciated",
  "Hostility — Resentment",
  "Hostility — Bitterness",
  "Hostility — Anger",

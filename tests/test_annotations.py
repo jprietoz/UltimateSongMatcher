@@ -25,10 +25,10 @@ def test_both_fake_annotators_valid(labels_a, labels_b, scheme):
 
 
 def test_emotion_case_insensitive_and_normalized(labels_a, scheme):
-    labels_a.loc[0, "emotion"] = "  hURT "
+    labels_a.loc[0, "emotion"] = "  lONGING "
     out, errs = check(labels_a, scheme)
     assert errs == []
-    assert out.loc[0, "emotion"] == "Hurt"
+    assert out.loc[0, "emotion"] == "Longing"
     assert out.loc[0, "emotion_family"] == "Sorrow"
 
 

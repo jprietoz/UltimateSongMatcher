@@ -82,12 +82,12 @@ def test_unclear_songs_get_no_type():
 
 
 def test_trap_tier():
-    a = L("Sorrow", *S1, emo="Hurt")
-    same_emo = L("Sorrow", *S2, emo="Hurt")
+    a = L("Sorrow", *S1, emo="Longing")
+    same_emo = L("Sorrow", *S2, emo="Longing")
     same_fam = L("Sorrow", *S2, emo="Sadness")
     assert trap_tier(a, same_emo, "FINE_TRAP") == "emotion"
     assert trap_tier(a, same_fam, "FINE_TRAP") == "family"
-    assert trap_tier(a, L("Sorrow", *B1, emo="Hurt"), "BROAD_TRAP") == "emotion"
+    assert trap_tier(a, L("Sorrow", *B1, emo="Longing"), "BROAD_TRAP") == "emotion"
     assert trap_tier(a, L("Sorrow", *B1, emo="Sadness"), "BROAD_TRAP") == "family"
     assert trap_tier(a, a, "SAME_BOTH") == ""
     assert trap_tier(a, a, None) == ""
