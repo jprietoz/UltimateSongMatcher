@@ -16,3 +16,7 @@ __pycache__/
 # Local environment and model/embedding caches
 .venv/
 cache/
+
+# Preliminary run: kept local until both annotators have labeled (independent labeling, PLAN step 6)
+data/annotations/labels_*_partial.csv
+results/preliminary/
