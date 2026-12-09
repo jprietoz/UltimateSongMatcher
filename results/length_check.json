@@ -1,0 +1,35 @@
+{
+  "limits": {
+    "bge_m3": 8192,
+    "qwen3": 32768
+  },
+  "limit_sources": {
+    "bge_m3": "BAAI/bge-m3 model card (max input 8192 tokens)",
+    "qwen3": "Qwen3-Embedding-0.6B config.json max_position_embeddings"
+  },
+  "special_tokens": {
+    "bge_m3": 2,
+    "qwen3": 1
+  },
+  "longest_instruction_prompt_tokens": 31,
+  "budget_tokens": {
+    "bge_m3": 8190,
+    "qwen3": 32734,
+    "shared": 8190
+  },
+  "n_songs": 70,
+  "mean_tokens": {
+    "bge_before": 430.8,
+    "bge_after": 317.6,
+    "qwen_before": 413.0,
+    "qwen_after": 304.0
+  },
+  "max_tokens": {
+    "bge_before": 1572,
+    "bge_after": 1297,
+    "qwen_before": 1436,
+    "qwen_after": 1193
+  },
+  "shortened_song_ids": [],
+  "n_shortened": 0
+}

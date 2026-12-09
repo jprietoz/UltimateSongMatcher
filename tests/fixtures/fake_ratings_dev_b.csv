@@ -1,0 +1,11 @@
+pair_id,situation,emotion,note
+dev_001,0,0,
+dev_002,1,1,
+dev_003,2,2,
+dev_004,1,1,
+dev_005,0,2,
+dev_006,1,1,
+dev_007,2,2,
+dev_008,0,1,
+dev_009,1,2,
+dev_010,2,2,

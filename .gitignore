@@ -12,3 +12,7 @@ __pycache__/
 
 # Claude Code personal settings
 .claude/settings.local.json
+
+# Local environment and model/embedding caches
+.venv/
+cache/

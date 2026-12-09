@@ -14,7 +14,9 @@ Cleaning (wording, case, pronouns and negations are left untouched):
   - Blank lines removed, whitespace collapsed.
   - lyrics_dedup keeps only the first occurrence of each repeated line
     (compared ignoring case and punctuation).
-  - lyrics_input = lyrics_dedup until the length check (step 3) is done.
+  - lyrics_input = lyrics_dedup here; step 3 (`python -m src.length_check`) sets the
+    final lyrics_input (shortened only if a song exceeds a model limit) and rewrites songs.csv.
+    Token counts per tokenizer are in results/length_check.md.
 """
 import re
 from pathlib import Path
@@ -106,7 +108,7 @@ def main() -> None:
     )
     (ROOT / "results").mkdir(exist_ok=True)
     md = [
-        "# Lyrics stats (words only; tokenizer counts still to do)",
+        "# Lyrics stats (words only; tokenizer counts are in results/length_check.md)",
         "",
         f"Songs cleaned: {len(df)}",
         f"Mean words before dedup: {df._w_raw.mean():.0f}; after: {df._w_dedup.mean():.0f}",

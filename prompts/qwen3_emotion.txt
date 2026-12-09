@@ -1,0 +1,1 @@
+Given song lyrics, represent the dominant emotions the narrator expresses.

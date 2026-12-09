@@ -164,7 +164,7 @@ The 1,485 eval pairs are only the pool to draw from. Results are computed on the
    - `lyrics_dedup` keeps only the first occurrence of each repeated line.
    - Keep pronouns and negations, and don't lowercase here.
    - Report average words and tokens per song (with both models' tokenizers) before and after deduplication: `results/lyrics_stats.md`.
-3. **[CC]** Length check: does each song, plus the longer instruction, fit both models' input limits? Check the limits on the model cards **[VERIFY]**.
+3. **[CC] Done 2026-12-08** (`src/length_check.py`, no song shortened). Length check: does each song, plus the longer instruction, fit both models' input limits? Check the limits on the model cards **[VERIFY]**.
    - If a song is too long, `lyrics_input` is the longest opening passage that fits both models, and every method uses that same passage.
    - Otherwise `lyrics_input = lyrics_dedup`.
    - Report any shortened songs.
@@ -174,7 +174,7 @@ The 1,485 eval pairs are only the pool to draw from. Results are computed on the
 4. **[HUMAN] Done 2026-12-08.** Situation list in §2.1, agreed by both students. How it was built:
    - Filtered the Conflict Thesaurus by its "relationship friction" tag, and added Character Motivation Thesaurus entries to cover conflict-free (positive) songs.
    - Drafted candidate families with LLM help (Fable 5.1) from four public Spotify playlists, **not** the project playlist, using titles and artists only. The students then chose, merged, renamed, and dropped every family and experience themselves. The LLM never labeled project songs, and its rough counts are not reported as data.
-   - Still to do: give each experience a short code (e.g., `SEPARATION.STILL_ATTACHED`), and verify the thesaurus titles against the site.
+   - Short codes done (`guidelines/situations.csv`). Still to do: verify the thesaurus titles against the site.
 5. **[HUMAN]** Write `guidelines/annotation_guidelines.md`, containing:
    - The emotion table.
    - The situation list, with a one-line definition of each central experience.
@@ -376,12 +376,18 @@ tests/
 
 ```bash
 pip install -r requirements.txt
-python -m src.data
-python -m src.validate_annotations
-python -m src.agreement --labels            # song-label agreement
-python -m src.splits
-python -m src.pairs                         # candidates + draw
-python -m src.agreement --ratings           # pair-rating agreement
+python -m src.data                      # clean lyrics -> data/songs.csv
+python -m src.length_check              # token counts + lyrics_input (step 3)
+python -m src.run_methods --embed-only  # cache bge_m3 / qwen3 embeddings for all songs
+python -m src.import_form responses.csv # Google Form export -> labels_<name>.csv
+python -m src.validate_annotations      # check song-label files
+python -m src.agreement --labels        # song-label agreement
+python -m src.splits                    # data/splits.json
+python -m src.pairs                     # candidate counts + pair draw (eval needs data/pair_targets.json)
+python -m src.agreement --ratings       # pair-rating agreement
+python -m src.run_methods               # score drawn pairs -> results/scores/
+python -m src.evaluate --methods tfidf bge_m3 qwen3_emo qwen3_sit --split dev   # dev check
+python -m src.run_methods --freeze      # write results/run_config.json (after dev check)
 python -m src.evaluate --methods tfidf bge_m3 qwen3_emo qwen3_sit
 pytest
 ```

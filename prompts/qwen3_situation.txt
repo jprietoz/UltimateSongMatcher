@@ -1,0 +1,1 @@
+Given song lyrics, represent the relationship situation: what happens, the narrator's role in it, and the relationship's current status.

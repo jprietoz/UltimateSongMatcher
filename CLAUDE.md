@@ -45,11 +45,17 @@ Team: Jocelyn Prieto, Themis Cabrera.
 ```bash
 pip install -r requirements.txt
 python -m src.data                      # clean lyrics -> data/songs.csv
+python -m src.length_check              # token counts + lyrics_input (step 3)
+python -m src.run_methods --embed-only  # cache bge_m3 / qwen3 embeddings for all songs
+python -m src.import_form responses.csv # Google Form export -> labels_<name>.csv
 python -m src.validate_annotations      # check song-label files
 python -m src.agreement --labels        # song-label agreement
 python -m src.splits                    # data/splits.json
-python -m src.pairs                     # candidate counts + pair draw
+python -m src.pairs                     # candidate counts + pair draw (eval needs data/pair_targets.json)
 python -m src.agreement --ratings       # pair-rating agreement
+python -m src.run_methods               # score drawn pairs -> results/scores/
+python -m src.evaluate --methods tfidf bge_m3 qwen3_emo qwen3_sit --split dev   # dev check
+python -m src.run_methods --freeze      # write results/run_config.json (after dev check)
 python -m src.evaluate --methods tfidf bge_m3 qwen3_emo qwen3_sit
 ```
 
