@@ -218,5 +218,5 @@ Consequences: the old "partial overlap" case for emotion 1 no longer exists, and
 
 ## 7. After labeling
 
-- Merge any central experience with fewer than 2 songs into its nearest neighbor, and log it in `guidelines/CHANGELOG.md`.
+- No merges (decided 2026-12-14): central experiences with only 1 song are kept. They can't form a true match, but they still form fine traps with other experiences in their family, which is what the study tests. Report the single-song and empty experiences.
 - Check the crossing test: cross-tabulate Separation experiences against emotion families and report it.

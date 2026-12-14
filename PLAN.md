@@ -88,7 +88,7 @@ Label the emotion the narrator expresses, not the mood of the music. The list wa
 - **Defined by what happens, not by feeling.** Check: an experience must be able to occur with different emotions (e.g., a "moved on" song can be sad).
 - **Tie-breaks:** "feelings for someone one shouldn't" if the obstacle is who the person is, "stymied" if it is circumstances. Abandonment without deception → Separation. Friendship-only songs → Unclear, unless they celebrate a lifelong bond → Union / Having found a lifelong partner (any relationship type, added 2026-12-14).
 - **Perspective:** built into experiences where it applies. For Separation, the narrator's current stance (still attached / moved on) is the perspective. Known gap: no experience for the narrator as wrongdoer in Betrayal (such songs fall back to Separation).
-- **After agreed labels:** merge any central experience with fewer than 2 songs into its nearest neighbor and log it in `guidelines/CHANGELOG.md`.
+- **After agreed labels:** No merges (decided 2026-12-14): central experiences with only 1 song are kept. They can't form a true match, but they still form fine traps with other experiences in their family, which is what the study tests. Report the single-song and empty experiences.
 
 ### 2.2 Pair ratings (the answer key)
 
