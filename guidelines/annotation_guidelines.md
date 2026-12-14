@@ -154,14 +154,14 @@ Entries come from the One Stop for Writers Conflict and Character Motivation The
 | `SELF_WORTH.SELF_RECONCILIATION` | Self-reconciliation *(adapted: Forgiving oneself + Discovering one's true self)* | ______________________________ |
 | `SELF_WORTH.ACCEPTED_BY_OTHERS` | Being accepted by others | ______________________________ |
 
-**Union.** A conflict-free relationship, from pursuing someone to commitment.
+**Union.** A conflict-free relationship, from pursuing someone to commitment. Pursuing is romantic; Found also covers lifelong non-romantic bonds (see below).
 
 | Code | Central experience | Definition |
 |---|---|---|
 | `UNION.PURSUING` | Pursuing a lifelong partner *(adapted)* | Agreed: includes crushes and early dating. Short-term attraction counts? ______ |
-| `UNION.FOUND` | Having found a lifelong partner *(adapted)* | Agreed: committed and together. ______________________________ |
+| `UNION.FOUND` | Having found a lifelong partner *(adapted)* | Agreed: committed and together. Also (2026-12-14): the narrator has found a connection they treat as lifelong (soulmate, "the one", a bond meant to last forever), even if the lyrics never state a formal commitment. **It doesn't have to be romantic:** a lifelong friend, sibling, or other person counts. The test is that the bond is already there and felt as lasting. Still seeking or winning someone over → Pursuing. |
 
-**Unclear / Not represented.** `UNCLEAR.NONE`: no readable situation, or not about a relationship (including friendship-only songs).
+**Unclear / Not represented.** `UNCLEAR.NONE`: no readable situation, or not about a relationship. Friendship-only songs are Unclear **unless** they celebrate a lifelong bond (→ `UNION.FOUND`).
 
 ### 4.3 Tie-breaks
 
@@ -188,7 +188,7 @@ Entries come from the One Stop for Writers Conflict and Character Motivation The
 - **Hypothetical or future events** ("if you ever leave," "one day you'll miss me"). Label the situation the narrator is actually in now, not the imagined one.
 - **Addressed to a new partner about an old one.** Label the relationship the song centers on. If it is mostly about being healed by the new person → Union (found) or Self-reconciliation, whichever it centers on.
 - **Narrator speaking to themself** (no partner addressed). Self-Worth if the song is about their own worth or healing in a relationship context; otherwise Unclear.
-- **Unknown relationship type.** If you can't tell whether it is romantic, but it reads as romantic on a plain reading, label it as romantic; friendship stated outright → Unclear.
+- **Unknown relationship type.** If you can't tell whether it is romantic, but it reads as romantic on a plain reading, label it as romantic. Friendship stated outright → Unclear, unless it is a lifelong bond (→ `UNION.FOUND`).
 - **Metaphor-heavy songs.** Label only what is readable. If two readings are equally plausible → Unclear, with both readings in the note.
 - **Use the note.** Whenever you hesitate between two codes, write the runner-up in the note. It speeds up the disagreement discussion.
 

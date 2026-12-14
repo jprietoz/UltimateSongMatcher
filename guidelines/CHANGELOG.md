@@ -2,6 +2,7 @@
 
 Newest first. One line per change, with the reason.
 
+- 2026-12-14: UNION.FOUND broadened (Jocelyn): also covers a connection the narrator treats as lifelong (soulmate, "the one") without a stated formal commitment, and the bond doesn't have to be romantic (friend, family); friendship-only songs stay Unclear unless they celebrate such a bond. Still seeking → Pursuing. Themis to confirm. Reason: lifelong connections were not only committed romantic partnerships.
 - 2026-12-14: v1 (Jocelyn, drafted with Claude; Themis to review): emotion definitions (3.1), confusable-emotion rules incl. Love/Desire/Hopefulness (3.2), mapping for former Vulnerability labels (3.3), emotion edge cases (3.4), proposed situation tie-breaks (4.3) and edge cases (4.4). Section 6 rewritten: pair scores now computed from agreed labels (hand pair ratings dropped). Reason: support disagreement resolution after labeling; pair ratings judged unnecessary.
 - 2026-12-08: 15 → 14 emotions (Jocelyn): Vulnerability → Insecurity. Reason: sharing feelings makes nearly every song "vulnerable", so the label risked becoming a catch-all. Fragility is now Insecurity, Uncertainty.
 - 2026-12-08: Further reduced 20 → 15 emotions (Jocelyn): Resentment → Bitterness, Anxiety → Insecurity, Adoration → Love, Giddiness → Love, Relief → Acceptance. Kept Uncertainty and Vulnerability separate. Reason: ______________________________

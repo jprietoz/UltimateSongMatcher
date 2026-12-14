@@ -86,7 +86,7 @@ Label the emotion the narrator expresses, not the mood of the music. The list wa
 - **Arc:** each family holds its situation from problem through recovery. Whether the narrator has healed is a central experience, never a separate family. Feelings go in the emotion label.
 - **Specific first:** choose the most specific experience that fits; fall back to the broader one otherwise.
 - **Defined by what happens, not by feeling.** Check: an experience must be able to occur with different emotions (e.g., a "moved on" song can be sad).
-- **Tie-breaks:** "feelings for someone one shouldn't" if the obstacle is who the person is, "stymied" if it is circumstances. Abandonment without deception → Separation. Friendship-only songs → Unclear.
+- **Tie-breaks:** "feelings for someone one shouldn't" if the obstacle is who the person is, "stymied" if it is circumstances. Abandonment without deception → Separation. Friendship-only songs → Unclear, unless they celebrate a lifelong bond → Union / Having found a lifelong partner (any relationship type, added 2026-12-14).
 - **Perspective:** built into experiences where it applies. For Separation, the narrator's current stance (still attached / moved on) is the perspective. Known gap: no experience for the narrator as wrongdoer in Betrayal (such songs fall back to Separation).
 - **After agreed labels:** merge any central experience with fewer than 2 songs into its nearest neighbor and log it in `guidelines/CHANGELOG.md`.
 
