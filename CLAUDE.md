@@ -55,7 +55,9 @@ python -m src.pairs                     # candidate counts + pair draw (eval nee
 python -m src.agreement --ratings       # pair-rating agreement
 python -m src.run_methods               # score drawn pairs -> results/scores/
 python -m src.evaluate --methods tfidf bge_m3 qwen3_emo qwen3_sit --split dev   # dev check
+python -m src.tune_prompts [--adopt]    # dev check of prompts/candidates -> results/dev_tuning.md
 python -m src.run_methods --freeze      # write results/run_config.json (after dev check)
+python -m src.embedding_map             # eval embedding map + silhouette (after freeze)
 python -m src.evaluate --methods tfidf bge_m3 qwen3_emo qwen3_sit
 ```
 

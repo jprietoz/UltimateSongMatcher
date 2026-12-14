@@ -244,6 +244,7 @@ Every method lives in `src/methods/<name>.py`, exposes `score_pairs(songs_df, pa
     - Use the model card's instruction format **[VERIFY]**.
 21. **[HUMAN + CC] Dev check:**
     - Run all methods on the 10 dev pairs, check scores look sensible, and finalize the instruction wording.
+    - *Done 2026-12-14 (`src/tune_prompts.py`, `results/dev_tuning.md`):* 5 candidates per target in `prompts/candidates/` (original draft; short and detailed INSTRUCTOR-template wordings, Su et al. 2023 [VERIFY]; a Qwen-style paraphrase of each), written before any run. Each scored on all 105 dev pairs by Spearman with its own label-derived target. Pre-registered rule: among candidates whose song-level bootstrap difference from the best includes 0, take the fewest words. Winners adopted into `prompts/qwen3_*.txt`; freezing still to do. Report every candidate's dev score (Dodge et al. 2019 [VERIFY]); one instruction for both songs, since pairs are symmetric (INSTRUCTOR splits instructions only for asymmetric query/document tasks).
     - Then freeze: write `results/run_config.json` with model names, revisions, instruction text, TF-IDF settings, seed, split, and truncation stats.
     - No changes after this point.
 22. **Stretch** (only if time allows; label clearly as extra):
@@ -272,6 +273,7 @@ All metrics use the agreed eval ratings (`pair_gold_eval.csv`), the same pairs f
     - Count eval pairs whose songs share an emotion family (from agreed labels).
     - Report each method's Spearman with situation ratings within that subset, if it has enough pairs to be meaningful.
 28. **[CC]** Figures in `results/figures/`: each method's scores grouped by situation rating (strip or box plot), and the same by emotion rating.
+    - *[addition]* `python -m src.embedding_map` (eval, only after freezing): t-SNE of eval songs per embedding method, colored by situation family, marker by emotion family, plus cosine silhouette by each family (after INSTRUCTOR's Figure 7). Illustration; the silhouette table is the number to cite.
 
 ### Phase 8: Analysis and report
 
@@ -333,6 +335,9 @@ Sections: Introduction · Related Work · Data and Annotation · Methods · Expe
 - Candidates from the literature search:
   - LyricSIM (2023), human similarity ratings for lyric pairs.
   - Shen et al. (2023), EmpathicStories: separate event/emotion ratings for story pairs; low chance-corrected agreement.
+- Instruction tuning on dev (Methods / Experimental Setup):
+  - Su et al. (2023, ACL Findings), INSTRUCTOR: one embedder steered by task instructions; template "Represent the (domain) (text type) for (task objective)"; more detailed instructions help; wording sensitivity measured with paraphrases; largest gains on unseen domains. Motivation only: it tests INSTRUCTOR, not Qwen3.
+  - Perez, Kiela & Cho (2021), true few-shot prompt selection [VERIFY]; Dodge et al. (2019), Show Your Work [VERIFY]; Sclar et al. (2024) prompt-format sensitivity [VERIFY]; Weller et al. (2024), FollowIR, embedders often ignore instructions [VERIFY].
 
 **Response to proposal feedback** (update before submission to match what was actually done):
 

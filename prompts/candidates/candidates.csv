@@ -1,0 +1,11 @@
+cand_id,target,detail,style,paraphrase_group,instruction
+sit_draft,situation,short,draft,,"Given song lyrics, represent the relationship situation: what happens, the narrator's role in it, and the relationship's current status."
+sit_tmpl_short,situation,short,instructor,sit_short,Represent the song lyrics for retrieving songs about the same relationship situation
+sit_qwen_short,situation,short,qwen,sit_short,"Given song lyrics, retrieve other song lyrics about the same relationship situation"
+sit_tmpl_detail,situation,detailed,instructor,sit_detail,"Represent the song lyrics for retrieving songs about the same relationship situation: what happens between the people, the narrator's role in it, and where the relationship stands now, regardless of the emotion expressed"
+sit_qwen_detail,situation,detailed,qwen,sit_detail,"Given song lyrics, retrieve other song lyrics describing the same relationship situation, meaning the same events, the same role for the narrator, and the same state of the relationship, whatever feelings the narrator expresses"
+emo_draft,emotion,short,draft,,"Given song lyrics, represent the dominant emotions the narrator expresses."
+emo_tmpl_short,emotion,short,instructor,emo_short,Represent the song lyrics for retrieving songs that express the same emotion
+emo_qwen_short,emotion,short,qwen,emo_short,"Given song lyrics, retrieve other song lyrics that express the same emotion"
+emo_tmpl_detail,emotion,detailed,instructor,emo_detail,"Represent the song lyrics for retrieving songs that express the same emotion: the main feeling the narrator expresses, regardless of what happens in the relationship"
+emo_qwen_detail,emotion,detailed,qwen,emo_detail,"Given song lyrics, retrieve other song lyrics in which the narrator expresses the same main feeling, whatever events in the relationship the song describes"
