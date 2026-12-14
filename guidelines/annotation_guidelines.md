@@ -1,6 +1,8 @@
 # Annotation Guidelines: Listening Beyond Emotion
 
-**DRAFT v0 (2026-12-08).** This is a template. Blank lines marked `______` are for the annotators (Jocelyn and Themis) to fill in before labeling starts. Record every later change in `guidelines/CHANGELOG.md`.
+**DRAFT v1 (2026-12-14).** Blank lines marked `______` are for the annotators (Jocelyn and Themis) to fill in. Record every later change in `guidelines/CHANGELOG.md`.
+
+> **Review note (v1).** Sections 3.1–3.4 and 4.4, and the rows marked *Proposed* in 4.3, were drafted with Claude's help on 2026-12-14 at Jocelyn's request, **after** song labeling. Both annotators should review them before using them to resolve disagreements (step 9). Delete or edit anything you don't agree with. They define boundaries only; they don't decide any song's label.
 
 ---
 
@@ -9,7 +11,7 @@
 - **Work independently.** Don't discuss any song or pair until both of you have submitted. Agreement is measured *before* discussion.
 - **Judge from the lyrics.** Label what the lyrics say, not what you know about the artist, the backstory, or the music video.
 - **Label the narrator.** Emotion is the emotion the narrator expresses, not the mood of the music.
-- **Rate pairs without looking at labels.** Pair ratings (Section 6) are your own judgment from reading both songs. They are never computed from the song labels.
+- **No hand pair ratings.** Decided 2026-12-14: pair scores are computed from the agreed song labels (Section 6). The models never see the labels, so label-defined traps are a fair test. This makes the song labels the whole answer key, so label carefully.
 - **Never share lyrics.** Use your local lyric files. Paraphrase in notes, never quote.
 
 ## 2. What you label for each song
@@ -31,6 +33,70 @@
 | Release | Acceptance, Confidence |
 
 If two emotions seem equally strong, pick the one the song keeps coming back to: ______________________________
+*Proposed:* the emotion of the chorus or refrain, since that is what the song repeats; if there is no clear refrain, the emotion of the final verse.
+
+### 3.1 One-line definitions
+
+Each emotion is what the **narrator** feels, toward the other person or about themself.
+
+| Emotion | The narrator mainly… | Typical signs (paraphrased) |
+|---|---|---|
+| **Sadness** | hurts over something that happened | crying, heartbreak, pain, "it's over" |
+| **Longing** | misses or yearns for someone absent or lost | wishing they were here, wanting back what was |
+| **Regret** | wishes they had acted differently (their own actions) | "I should have," apologizing, blaming themself |
+| **Neglect** | feels unseen, ignored, unvalued by the other person | giving more than they get, being an afterthought |
+| **Bitterness** | holds a lasting grudge; cold, sour, sarcastic | "you'll get what's coming," dismissive mockery |
+| **Anger** | is hot and confrontational right now | shouting, accusing, demanding, "how dare you" |
+| **Jealousy** | resents a rival or the other person's attention elsewhere | comparing to someone else, possessiveness |
+| **Insecurity** | doubts their own worth or fears being left or replaced | "not enough," "why would you stay" |
+| **Uncertainty** | doesn't know where things stand or what to do | mixed signals, "what are we," indecision |
+| **Love** | is attached to the person and cherishes them | devotion, "you're the one," care, gratitude |
+| **Desire** | wants the person: attraction, craving | touch, temptation, "tonight," "I need you" |
+| **Hopefulness** | expects something good ahead | "maybe," "someday," it can still work, new start |
+| **Acceptance** | has made peace with how things are | letting go calmly, "it is what it is," closure |
+| **Confidence** | feels strong, self-assured, empowered | "I'm better off," self-worth, defiance with no grudge |
+
+### 3.2 Confusable emotions
+
+| Boundary | How to decide |
+|---|---|
+| **Love vs. Desire vs. Hopefulness** | Love = "I have this and I cherish you" (present, about who they are). Desire = "I want you" (present, about what the narrator wants from them). Hopefulness = "it will happen / could still work" (future; may not involve a specific person). Test: would the feeling remain if the narrator never got the person? Yes → Love. Mainly the pull to have them → Desire. |
+| Early crush | Dwells on the possibility → Hopefulness. Dwells on the attraction → Desire. |
+| **Longing vs. Desire** | Longing (Sorrow): someone lost or absent, sad tone. Desire (Affection): someone present or attainable, charged or excited tone. |
+| **Longing vs. Hopefulness** | Wants an ex back and is sad it's over → Longing. Believes it can happen → Hopefulness. |
+| **Sadness vs. Longing** | Pain about what happened → Sadness. Pull toward the absent person → Longing. |
+| **Sadness vs. Regret** | Regret needs the narrator's own choices as the cause ("I ruined it"). Pain about what someone else did → Sadness. |
+| **Neglect vs. Sadness** | Neglect is specifically about being unvalued by the other person. General heartbreak → Sadness. |
+| **Bitterness vs. Anger** | Anger = hot, in the moment, confrontational. Bitterness = cooled, lasting, sarcastic or scornful. |
+| **Jealousy vs. Insecurity** | Jealousy points at a rival or at attention going elsewhere. Insecurity points at the narrator's own worth. "She's prettier than me" → whichever the song dwells on: the rival (Jealousy) or the narrator's lack (Insecurity). |
+| **Insecurity vs. Uncertainty** | Fear about themselves → Insecurity. Not knowing (the relationship, the other's feelings, what to do) → Uncertainty. |
+| **Acceptance vs. Confidence** | Acceptance = calm peace, sometimes wistful. Confidence = strength and self-assurance ("I'm better off"). |
+| **Confidence vs. Bitterness** | Empowered with no grudge → Confidence. Empowerment mixed with scorn for the ex → whichever the song dwells on. |
+| **Hopefulness vs. Acceptance / Confidence** (after a breakup) | Looking forward to something good → Hopefulness. Just being okay → Acceptance. Feeling strong → Confidence. |
+
+### 3.3 Songs first labeled "Vulnerability"
+
+Vulnerability was merged into Insecurity on 2026-12-08 (it fit almost every song). Default: **Insecurity**. But check what the narrator is exposing first:
+
+| If the narrator is mainly… | Label |
+|---|---|
+| Doubting their worth, afraid of not being enough, left or replaced | Insecurity (default) |
+| Unsure where things stand or what to do | Uncertainty |
+| Openly confessing love or letting someone in, warm tone | Love |
+| Admitting they want someone | Desire |
+| Laying their pain bare | Sadness |
+| Admitting they still need someone who is gone | Longing |
+| Admitting they did wrong | Regret |
+
+Relabel independently, compare afterward, and list the relabeled song IDs in the note column so the change can be reported.
+
+### 3.4 Emotion: other nuanced cases
+
+- **Narrator, not the music.** An upbeat song with sad lyrics is labeled from the lyrics.
+- **Narrator, not the addressee.** "You must feel lonely" describes the other person; label what the narrator feels.
+- **Irony and sarcasm.** Label the feeling behind the sarcasm (often Bitterness), not the literal words ("I'm so happy for you").
+- **Shift during the song.** Use the dominant emotion (Section 3 rule). Mention a strong shift in the note.
+- **Independent of situation.** Don't let the situation pick the emotion: a "moved on" song can be Sadness, a "cheated on" song can be Confidence.
 
 ## 4. Situations
 
@@ -105,8 +171,26 @@ Entries come from the One Stop for Writers Conflict and Character Motivation The
 | Feelings one shouldn't vs. stymied | Who the person is → feelings one shouldn't; circumstances → stymied |
 | Abandonment | Without deception → Separation |
 | Narrator as the one who did wrong (no cheating) | Falls back to Separation (known gap) |
-| Accepted by others vs. Union | ______________________________ |
-| ______________________________ | ______________________________ |
+| Accepted by others vs. Union | ______________________________ *Proposed:* the song centers on the narrator's worth being affirmed (by a partner, friends, or people generally) → Accepted by others; centers on the relationship itself → Union. |
+| Cheated on vs. Ex with someone new | *Proposed:* the new person appeared **during** the relationship → Cheated on; **after** it ended → Ex with someone new. Unclear timing → Ex with someone new, with a note. |
+| Cheated on vs. Lied to | *Proposed:* infidelity is the betrayal → Cheated on; any other deception or broken promise → Lied to. |
+| Manipulated vs. Toxic relationship | *Proposed:* the partner's tactics (gaslighting, guilt, control) are the focus → Manipulated; the narrator's own pull to stay or return despite harm is the focus → Toxic relationship. |
+| Taken for granted vs. Won't commit | *Proposed:* together but unvalued → Taken for granted; partner avoids labels, exclusivity, or a future → Won't commit. |
+| Won't commit vs. Stymied | *Proposed:* the other person's choice is the obstacle → Won't commit (Imbalance). Outside circumstances are the obstacle → Stymied (Unattainable). |
+| Not chosen vs. Still attached | *Proposed:* never actually together → Not chosen (Unattainable). Were together and it ended → Still attached (Separation). |
+| Still attached vs. Moved on (mixed) | *Proposed:* the stance at the end of the song wins if it clearly resolves; otherwise the stance the song spends most time in. |
+| Self-doubt vs. Taken for granted | *Proposed:* the narrator blames their own worth → Self-doubt; the narrator blames the partner's treatment → Taken for granted. |
+| Union pursuing vs. short-term attraction | Short-term attraction counts? ______ (open; see 4.2). If yes → Pursuing; if no → Unclear. Emotion is usually Desire either way. |
+
+### 4.4 Situation: other nuanced cases
+
+- **Narrator as the wrongdoer** (cheated, lied, left badly). Known gap: falls back to Separation (still attached / moved on by current stance). Emotion is often Regret. Add "narrator wrongdoer" in the note so these songs can be counted.
+- **Hypothetical or future events** ("if you ever leave," "one day you'll miss me"). Label the situation the narrator is actually in now, not the imagined one.
+- **Addressed to a new partner about an old one.** Label the relationship the song centers on. If it is mostly about being healed by the new person → Union (found) or Self-reconciliation, whichever it centers on.
+- **Narrator speaking to themself** (no partner addressed). Self-Worth if the song is about their own worth or healing in a relationship context; otherwise Unclear.
+- **Unknown relationship type.** If you can't tell whether it is romantic, but it reads as romantic on a plain reading, label it as romantic; friendship stated outright → Unclear.
+- **Metaphor-heavy songs.** Label only what is readable. If two readings are equally plausible → Unclear, with both readings in the note.
+- **Use the note.** Whenever you hesitate between two codes, write the runner-up in the note. It speeds up the disagreement discussion.
 
 ## 5. Short worked examples
 
@@ -116,29 +200,21 @@ Write 3–5 examples using songs **outside** the 70-song pool (paraphrase, no qu
 2. ______________________________
 3. ______________________________
 
-## 6. Pair ratings (used later, PLAN Phase 5)
+## 6. Pair scores (computed from agreed labels)
 
-Rate each pair from both songs' lyrics. Don't look at song labels.
+Decided 2026-12-14: no hand pair ratings. Each pair's scores are computed from the two songs' **agreed** labels. Nobody rates pairs.
 
-**Situation similarity**
+| Score | Situation | Emotion |
+|---|---|---|
+| 2 | Same central experience | Same emotion |
+| 1 | Same family, different central experience | Same family, different emotion |
+| 0 | Different family | Different family |
 
-| Score | Meaning |
-|---|---|
-| 0 | Different situation family |
-| 1 | Same family, different central experience (includes differences in perspective) |
-| 2 | Same central experience |
+**Categories:** true match = situation 2. Broad trap = emotion 2 and situation 0. Fine trap = emotion 2 and situation 1.
 
-When one song fits two situations, rate by: ______________________________
+Consequences: the old "partial overlap" case for emotion 1 no longer exists, and nothing checks the labels against a second judgment, so the song-label agreement (before discussion) is the reliability number. Songs labeled Unclear: ______ (decide whether their pairs are kept or dropped).
 
-**Emotion similarity**
-
-| Score | Meaning |
-|---|---|
-| 0 | Different emotion families |
-| 1 | Same family, different specific emotion (e.g., Regret vs. Longing), or partial overlap |
-| 2 | Same or nearly the same emotion |
-
-**Worked example.** Song A: the narrator cheated and regrets it. Song B: the narrator was cheated on and regrets the relationship. Both express Regret, so emotion = 2. Both are in Betrayal & Replacement but have different central experiences, so situation = 1. That makes it a fine trap. Note: this scheme has no "narrator cheated" experience (known gap). Replace with an example that fits the current list: ______________________________
+**Worked example (fits the current list).** Song A: the narrator's partner cheated and the narrator regrets ever trusting them (Betrayal, Cheated on; Regret). Song B: the narrator was lied to about where the partner was and regrets staying (Betrayal, Lied to; Regret). Emotion = 2, situation = 1 → **fine trap**. A true match would be two "Cheated on" songs, whatever their emotions.
 
 ## 7. After labeling
 

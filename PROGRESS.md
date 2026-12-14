@@ -2,6 +2,7 @@
 
 One line per completed task, newest first.
 
+- 2026-12-14: guidelines/annotation_guidelines.md v1 (+ PDF rebuilt): emotion definitions and confusable-emotion rules, former-Vulnerability mapping, proposed situation tie-breaks and edge cases (marked Proposed, Themis to review), §6 = label-derived pair scores. Decision (Jocelyn): hand pair ratings dropped; pair scores come from agreed song labels. PLAN.md, CLAUDE.md and code (evaluate/pairs) not yet updated for this.
 - 2026-12-09: Presentation deck (Google Slides, Prieto_Cabrera_Presentation) updated via Apps Script: 3 previous-research slides (citations in speaker notes marked [VERIFY]), Dataset slide updated to 14 emotions / 6 families / 17 experiences, Metrics typos fixed, 3 PRELIMINARY slides (setup, native bar chart, meaning), Current Progress filled. 14 slides total.
 - 2026-12-08: PRELIMINARY run for presentation (src/preliminary.py): Jocelyn's labels for s001–s015 (one annotator) and a LABEL PROXY on all 105 pairs instead of hand ratings (not a study result). Spearman vs situation proxy: tfidf -0.14, bge_m3 0.02, qwen3_emo 0.07, qwen3_sit 0.11; vs emotion proxy: -0.04, 0.42, 0.47, 0.40. qwen3_sit − qwen3_emo (situation) 0.04, 95% CI [-0.17, 0.25]. Labels and results/preliminary/ are gitignored so Themis can still label independently. Prompts not tuned on these songs.
 - 2026-12-08: Vulnerability merged into Insecurity (Jocelyn; Themis to confirm): 14 emotions; Fragility = Insecurity, Uncertainty. Form, PDF, fixtures regenerated; 67 tests pass.

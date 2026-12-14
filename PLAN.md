@@ -321,6 +321,7 @@ Sections: Introduction · Related Work · Data and Annotation · Methods · Expe
 - Two annotators.
 - Subjective lyric interpretation.
 - A project-designed situation scheme (don't present it as externally validated). Candidate categories were drafted with LLM help from four emotion-framed public playlists, using model recall rather than lyrics; the thesaurus was written for fiction writers and covers some situations unevenly.
+- Label-derived answer key: labels follow pre-registered rules (§2.1), so the answer key is reproducible and fixed before modeling. Each song carries one situation, so secondary themes don't count toward similarity.
 - Artist overlap.
 - Lyrics only.
 - English only.
