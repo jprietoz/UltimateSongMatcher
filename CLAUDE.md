@@ -9,7 +9,7 @@ Team: Jocelyn Prieto, Themis Cabrera.
 
 ## Hard rules
 - **Never commit or print lyrics in full.** `data/lyrics/`, `data/songs.csv`, and caches are gitignored. Shareable: song IDs, artist, title, human labels and ratings, original paraphrases, aggregate results.
-- **Never create, guess, or LLM-generate song labels or pair ratings.** All human data lives in `data/annotations/` and is written by the students. [HUMAN] tasks are not yours. Keep model outputs separate in `results/`.
+- **Never create, guess, or LLM-generate song labels.** All human data lives in `data/annotations/` and is written by the students. [HUMAN] tasks are not yours. Keep model outputs separate in `results/`.
 - Models get only `lyrics_input` (cleaned lyrics): never titles, artists, labels, or ratings.
 - `data/song_pool.csv` belongs to the students (currently the 70-song playlist). Use whatever songs are in it.
 - Synthetic/fake data is for smoke tests only; store it in `tests/fixtures/` and never report its metrics.
@@ -24,10 +24,10 @@ Team: Jocelyn Prieto, Themis Cabrera.
 
 ## Key definitions (PLAN §2)
 - Song labels (per song, per annotator): `emotion` (14 emotions; `emotion_family` derived: Sorrow, Hostility, Fragility, Affection, Release), `situation_family`, `central_experience` (perspective is built into the experience; there is no separate narrator-role label).
-- Pair ratings (by hand, two per pair, 0/1/2): situation 0 = different family, 1 = same family but different central experience, 2 = same central experience. Emotion 0 = different family, 1 = same family but different emotion or partial overlap, 2 = same or nearly the same emotion. Ratings are judged from the lyrics, never computed from labels.
-- Predicted pair types (from agreed labels, used only to draw pairs): `SAME_BOTH`, `SAME_SIT_DIFF_EMO`, `FINE_TRAP`, `BROAD_TRAP`, `DIFF_BOTH`.
-- Final categories (from agreed ratings): true match = situation 2; broad trap = emotion 2 and situation 0; fine trap = emotion 2 and situation 1.
-- Pairs: 15 dev / 55 eval songs; all pairs within a split (105 / 1,485) are candidates; 10 dev + 50 eval pairs are drawn by target count per type, at most 3 pairs per song.
+- Pair scores (since 2026-12-14, no hand ratings): computed from the agreed song labels. Situation 0 = different family, 1 = same family but different central experience, 2 = same central experience. Emotion 0 = different family, 1 = same family but different emotion, 2 = same emotion. Pairs with an UNCLEAR song are excluded.
+- Predicted pair types (from agreed labels, counts only): `SAME_BOTH`, `SAME_SIT_DIFF_EMO`, `FINE_TRAP`, `BROAD_TRAP`, `DIFF_BOTH`.
+- Final categories (from label-derived scores): true match = situation 2; broad trap = emotion 2 and situation 0; fine trap = emotion 2 and situation 1.
+- Pairs: 15 dev / 55 eval songs (`data/splits.json`); every pair within a split is evaluated (105 / 1,485).
 
 ## Code conventions
 - Python 3.10+, pandas/numpy/sklearn/scipy. Small scripts runnable as `python -m src.<module>`.
@@ -36,8 +36,9 @@ Team: Jocelyn Prieto, Themis Cabrera.
 - Input text is `lyrics_input`: the deduplicated lyrics, or the same shortened opening passage for every method if a song exceeds a model's limit. Don't strip negations or pronouns.
 - TF-IDF: no stopword list, keep one-letter words, fit on dev songs only, report vocabulary coverage.
 - Qwen3 instructions live in `prompts/*.txt`; both songs in a pair get the same instruction.
-- Main metric: Spearman with agreed situation ratings (emotion reported separately); paired bootstrap over eval pairs for `qwen3_sit` vs `qwen3_emo`; rerun excluding same-artist pairs.
-- Agreement: percent exact agreement and linear-weighted kappa, computed before discussion.
+- Main metric: Spearman with label-derived situation scores (emotion reported separately); song-level bootstrap (resample songs) for intervals and for `qwen3_sit` vs `qwen3_emo`; rerun excluding same-artist pairs.
+- Agreement: only combined labels exist, so pre-discussion label agreement is unavailable.
+- Frozen 2026-12-14 (`results/run_config.json`): don't edit `prompts/qwen3_*.txt`.
 - Required unit tests are listed in PLAN §9.
 - Don't add dependencies beyond `requirements.txt` without noting why in PROGRESS.md. If a model fails, log it and continue. Don't stall.
 
@@ -51,9 +52,8 @@ python -m src.import_form responses.csv # Google Form export -> labels_<name>.cs
 python -m src.validate_annotations      # check song-label files
 python -m src.agreement --labels        # song-label agreement
 python -m src.splits                    # data/splits.json
-python -m src.pairs                     # candidate counts + pair draw (eval needs data/pair_targets.json)
-python -m src.agreement --ratings       # pair-rating agreement
-python -m src.run_methods               # score drawn pairs -> results/scores/
+python -m src.pairs                     # all within-split pairs + type counts
+python -m src.run_methods               # score all pairs -> results/scores/
 python -m src.evaluate --methods tfidf bge_m3 qwen3_emo qwen3_sit --split dev   # dev check
 python -m src.tune_prompts [--adopt]    # dev check of prompts/candidates -> results/dev_tuning.md
 python -m src.run_methods --freeze      # write results/run_config.json (after dev check)

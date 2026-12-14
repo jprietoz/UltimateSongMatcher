@@ -1,0 +1,163 @@
+{
+  "seed": 13,
+  "models": {
+    "bge_m3": {
+      "name": "BAAI/bge-m3",
+      "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+      "dtype": "float32",
+      "max_seq_length": 8192,
+      "pooling": "cls",
+      "instruction": null
+    },
+    "qwen3": {
+      "name": "Qwen/Qwen3-Embedding-0.6B",
+      "revision": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+      "dtype": "float32",
+      "max_seq_length": 32768,
+      "pooling": "last_token"
+    }
+  },
+  "instructions": {
+    "qwen3_emo": "Given song lyrics, represent the dominant emotions the narrator expresses.",
+    "qwen3_sit": "Given song lyrics, retrieve other song lyrics about the same relationship situation"
+  },
+  "prompts_sha256": {
+    "qwen3_emo": "a9821af498565b2ff158a5f76a3f96c497299ba8a705e7d35e5a2b296bf04212",
+    "qwen3_sit": "740cda3fd6febbc8488a21db15111e4481720c1707e16be228d83bb07712c5e5"
+  },
+  "instruction_format": "Instruct: {instruction}\\nQuery:",
+  "tfidf": {
+    "lowercase": true,
+    "stop_words": null,
+    "token_pattern": "(?u)\\b\\w+\\b",
+    "fit_on": "dev songs only",
+    "text_column": "lyrics_input"
+  },
+  "splits": {
+    "seed": 13,
+    "n_dev": 15,
+    "n_eval": 55,
+    "dev": [
+      "s002",
+      "s004",
+      "s007",
+      "s012",
+      "s013",
+      "s017",
+      "s019",
+      "s024",
+      "s030",
+      "s032",
+      "s058",
+      "s059",
+      "s064",
+      "s067",
+      "s070"
+    ],
+    "eval": [
+      "s001",
+      "s003",
+      "s005",
+      "s006",
+      "s008",
+      "s009",
+      "s010",
+      "s011",
+      "s014",
+      "s015",
+      "s016",
+      "s018",
+      "s020",
+      "s021",
+      "s022",
+      "s023",
+      "s025",
+      "s026",
+      "s027",
+      "s028",
+      "s029",
+      "s031",
+      "s033",
+      "s034",
+      "s035",
+      "s036",
+      "s037",
+      "s038",
+      "s039",
+      "s040",
+      "s041",
+      "s042",
+      "s043",
+      "s044",
+      "s045",
+      "s046",
+      "s047",
+      "s048",
+      "s049",
+      "s050",
+      "s051",
+      "s052",
+      "s053",
+      "s054",
+      "s055",
+      "s056",
+      "s057",
+      "s060",
+      "s061",
+      "s062",
+      "s063",
+      "s065",
+      "s066",
+      "s068",
+      "s069"
+    ],
+    "stratified_on": [
+      "emotion_family",
+      "situation_family"
+    ],
+    "n_iter": 20000,
+    "cost": 1.3877551020408163
+  },
+  "truncation": {
+    "limits": {
+      "bge_m3": 8192,
+      "qwen3": 32768
+    },
+    "limit_sources": {
+      "bge_m3": "BAAI/bge-m3 model card (max input 8192 tokens)",
+      "qwen3": "Qwen3-Embedding-0.6B config.json max_position_embeddings"
+    },
+    "special_tokens": {
+      "bge_m3": 2,
+      "qwen3": 1
+    },
+    "longest_instruction_prompt_tokens": 31,
+    "budget_tokens": {
+      "bge_m3": 8190,
+      "qwen3": 32734,
+      "shared": 8190
+    },
+    "n_songs": 70,
+    "mean_tokens": {
+      "bge_before": 430.8,
+      "bge_after": 317.6,
+      "qwen_before": 413.0,
+      "qwen_after": 304.0
+    },
+    "max_tokens": {
+      "bge_before": 1572,
+      "bge_after": 1297,
+      "qwen_before": 1436,
+      "qwen_after": 1193
+    },
+    "shortened_song_ids": [],
+    "n_shortened": 0
+  },
+  "packages": {
+    "torch": "2.15.0",
+    "transformers": "5.27.0",
+    "sentence_transformers": "6.3.0",
+    "sklearn": "1.9.1"
+  },
+  "frozen_at": "2026-12-14"
+}

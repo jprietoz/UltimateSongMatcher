@@ -1,0 +1,9 @@
+method,category,n_traps,n_true_matches,share_trap_scored_lower
+tfidf,BROAD_TRAP,4,10,0.425
+tfidf,FINE_TRAP,2,10,0.15
+bge_m3,BROAD_TRAP,4,10,0.375
+bge_m3,FINE_TRAP,2,10,0.35
+qwen3_emo,BROAD_TRAP,4,10,0.575
+qwen3_emo,FINE_TRAP,2,10,0.1
+qwen3_sit,BROAD_TRAP,4,10,0.425
+qwen3_sit,FINE_TRAP,2,10,0.35

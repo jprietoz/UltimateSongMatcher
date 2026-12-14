@@ -1,6 +1,6 @@
 """End-to-end smoke test on FAKE data (PLAN §9). Metrics here are never reported.
 
-Runs split -> candidates -> draw -> TF-IDF + fake scorers -> evaluate, all in tmp_path.
+Runs split -> all pairs -> TF-IDF + fake scorers -> evaluate (label-derived scores), all in tmp_path.
 """
 import json
 
@@ -11,7 +11,7 @@ from scipy.stats import spearmanr
 from src import evaluate
 from src.methods import tfidf
 from src.methods.base import write_scores
-from src.pairs import assign_ids, candidates, draw
+from src.pairs import candidates
 from src.splits import make_split
 
 from tests.conftest import FIX
@@ -27,24 +27,21 @@ def test_pipeline_end_to_end(tmp_path, agreed, fake_pool):
 
     artist_of = dict(zip(fake_pool.song_id, fake_pool.artist))
     cands = candidates(agreed, split["eval"], artist_of)
-    drawn, _ = draw(cands, {t: 6 for t in ["SAME_BOTH", "SAME_SIT_DIFF_EMO", "FINE_TRAP",
-                                            "BROAD_TRAP", "DIFF_BOTH"]})
-    pairs = assign_ids(drawn, "eval")
-    assert len(pairs) >= 10
+    pairs = cands.copy()
+    pairs.insert(0, "pair_id", [f"eval_{i:03d}" for i in range(len(pairs))])
     pairs_path = tmp_path / "pairs_eval.csv"
     pairs.to_csv(pairs_path, index=False)
 
-    # FAKE gold ratings, derived mechanically from the fake labels (smoke test only).
+    # Expected label-derived scores, computed independently here.
     lab = agreed.set_index("song_id").to_dict("index")
     gold = pd.DataFrame([dict(pair_id=r.pair_id,
                               situation=_fake_rating(lab[r.song_a], lab[r.song_b],
                                                      "central_experience", "situation_family"),
                               emotion=_fake_rating(lab[r.song_a], lab[r.song_b],
-                                                   "emotion", "emotion_family"))
+                                                   "emotion", "emotion_family"),
+                              unclear="UNCLEAR" in (lab[r.song_a]["situation_family"],
+                                                    lab[r.song_b]["situation_family"]))
                          for r in pairs.itertuples()])
-    gold.loc[0, "situation"] = None  # one unresolved pair
-    gold_path = tmp_path / "pair_gold_eval.csv"
-    gold.to_csv(gold_path, index=False)
 
     # FAKE song texts and scores.
     rng = np.random.default_rng(0)
@@ -55,7 +52,7 @@ def test_pipeline_end_to_end(tmp_path, agreed, fake_pool):
     s = tfidf.score_pairs(songs, pairs, fit_ids=split["dev"])
     write_scores("tfidf", pairs, s, "eval", scores_dir)
     g = gold.set_index("pair_id").reindex(pairs.pair_id)
-    sit = g.situation.fillna(0).to_numpy(float)
+    sit = g.situation.to_numpy(float)
     write_scores("qwen3_sit", pairs, pd.Series(sit + rng.normal(0, .5, len(pairs))), "eval", scores_dir)
     write_scores("qwen3_emo", pairs, pd.Series(rng.normal(0, 1, len(pairs))), "eval", scores_dir)
 
@@ -71,7 +68,7 @@ def test_pipeline_end_to_end(tmp_path, agreed, fake_pool):
 
     out = tmp_path / "out"
     rc = evaluate.main(["--methods", "tfidf", "qwen3_sit", "qwen3_emo", "--n-boot", "200"],
-                       out_dir=out, pairs_path=pairs_path, gold_path=gold_path,
+                       out_dir=out, pairs_path=pairs_path,
                        scores_dir=scores_dir, pool_path=FIX / "fake_pool.csv",
                        labels_path=labels_path, run_config=cfg, prompt_files=prompts)
     assert rc == 0
@@ -81,7 +78,7 @@ def test_pipeline_end_to_end(tmp_path, agreed, fake_pool):
         assert (out / f).exists(), f
 
     summ = pd.read_csv(out / "summary.csv").set_index("method")
-    resolved = g.dropna()
+    resolved = g[~g.unclear]
     sc = pd.read_csv(scores_dir / "qwen3_sit.csv").set_index("pair_id").score
     ref = spearmanr(sc.loc[resolved.index], resolved.situation)
     assert summ.loc["qwen3_sit", "n_pairs"] == len(resolved)

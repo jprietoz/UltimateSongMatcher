@@ -2,11 +2,19 @@
 
     python -m src.evaluate --methods tfidf bge_m3 qwen3_emo qwen3_sit [--split eval|dev] [--n-boot 10000]
 
-Inputs: data/pairs_<split>.csv, data/annotations/pair_gold_<split>.csv (agreed
-ratings; a blank emotion or situation means unresolved and the pair is excluded),
-results/scores/<method>.csv, data/song_pool.csv and, for RQ2, the agreed
-data/annotations/song_labels.csv. The eval split refuses to run unless the
-prompt files still match the hashes frozen in results/run_config.json.
+Since 2026-12-14 there are no hand pair ratings. Every pair in data/pairs_<split>.csv
+(all unordered pairs within the split, from src.pairs) gets label-derived scores from
+the agreed data/annotations/song_labels.csv:
+    situation 2 = same central experience, 1 = same family, 0 = different family;
+    emotion   2 = same emotion,            1 = same family, 0 = different family.
+Pairs with a song labeled UNCLEAR are left out (situation undefined) and counted.
+Models never see these labels. The eval split refuses to run unless the prompt files
+still match the hashes frozen in results/run_config.json.
+
+Uncertainty: pairs share songs, so intervals come from a song-level bootstrap
+(resample songs with replacement, keep every pair between two drawn songs, counted
+once per draw of each song). Pair-level p-values assume independent pairs and are
+too small; they are kept in the CSV for reference only.
 
 Outputs (results/ for eval, results/dev/ for dev): summary.csv/.md,
 summary_no_same_artist.csv, bootstrap.md, traps.csv/.md, rq2.csv, figures/,
@@ -77,59 +85,86 @@ def corr(x, y, kind: str = "spearman") -> tuple[float, float]:
     return r, float(2 * t_dist.sf(abs(tt), n - 2))
 
 
-def summary_table(df: pd.DataFrame, methods) -> pd.DataFrame:
+def summary_table(df: pd.DataFrame, methods, boot: dict | None = None) -> pd.DataFrame:
+    """Spearman per method; with `boot` (from song_bootstrap) adds song-level 95% intervals."""
     rows = []
     for m in methods:
         rs, ps = corr(df[m], df["situation"])
         re_, pe = corr(df[m], df["emotion"])
+        cis = {}
+        if boot is not None:
+            for r in ("situation", "emotion"):
+                lo, hi, _ = ci(boot[(m, r)])
+                cis[f"{r}_ci95_low"], cis[f"{r}_ci95_high"] = lo, hi
         rows.append(dict(method=m, n_pairs=len(df),
-                         spearman_situation=rs, spearman_situation_p=ps,
-                         spearman_emotion=re_, spearman_emotion_p=pe,
+                         spearman_situation=rs,
+                         situation_ci95_low=cis.get("situation_ci95_low", np.nan),
+                         situation_ci95_high=cis.get("situation_ci95_high", np.nan),
+                         spearman_emotion=re_,
+                         emotion_ci95_low=cis.get("emotion_ci95_low", np.nan),
+                         emotion_ci95_high=cis.get("emotion_ci95_high", np.nan),
+                         spearman_situation_p=ps, spearman_emotion_p=pe,
                          pearson_situation=corr(df[m], df["situation"], "pearson")[0],
                          pearson_emotion=corr(df[m], df["emotion"], "pearson")[0]))
     return pd.DataFrame(rows)
 
 
-def _row_spearman(xs: np.ndarray, y: np.ndarray) -> np.ndarray:
-    """Spearman of each row of xs (B, n) with the matching row of y (B, n); NaN if constant."""
-    rx, ry = rankdata(xs, axis=1), rankdata(y, axis=1)
-    rx = rx - rx.mean(axis=1, keepdims=True)
-    ry = ry - ry.mean(axis=1, keepdims=True)
-    den = np.sqrt((rx ** 2).sum(1) * (ry ** 2).sum(1))
-    with np.errstate(invalid="ignore", divide="ignore"):
-        out = (rx * ry).sum(1) / den
-    out[den == 0] = np.nan
+def _spearman_w(x: np.ndarray, y: np.ndarray, w: np.ndarray) -> float:
+    """Spearman of x and y with each pair repeated w times; NaN if undefined."""
+    keep = w > 0
+    xs, ys = np.repeat(x[keep], w[keep]), np.repeat(y[keep], w[keep])
+    return corr(xs, ys)[0] if len(xs) >= 3 else np.nan
+
+
+def song_bootstrap(df: pd.DataFrame, cols, ratings=("situation", "emotion"),
+                   n_boot: int = 10000, seed: int = SEED) -> dict[tuple[str, str], np.ndarray]:
+    """Song-level bootstrap. Returns {(col, rating): array of n_boot rhos (NaN if undefined)}.
+
+    Each resample draws len(songs) songs with replacement; a pair (a, b) then counts
+    count(a) * count(b) times. All columns share the same resamples (paired)."""
+    songs = np.array(sorted(set(df.song_a) | set(df.song_b)))
+    pos = {s: i for i, s in enumerate(songs)}
+    ia, ib = df.song_a.map(pos).to_numpy(), df.song_b.map(pos).to_numpy()
+    rng = np.random.default_rng(seed)
+    vals = {(c, r): df[c].to_numpy(float) for c in cols for r in ratings}
+    ys = {r: df[r].to_numpy(float) for r in ratings}
+    out = {k: np.full(n_boot, np.nan) for k in vals}
+    for b in range(n_boot):
+        cnt = np.bincount(rng.integers(0, len(songs), len(songs)), minlength=len(songs))
+        w = cnt[ia] * cnt[ib]
+        for (c, r), x in vals.items():
+            out[(c, r)][b] = _spearman_w(x, ys[r], w)
     return out
 
 
+def ci(a: np.ndarray) -> tuple[float, float, int]:
+    """95% percentile interval of the defined values, and how many were undefined."""
+    ok = a[~np.isnan(a)]
+    if not len(ok):
+        return np.nan, np.nan, len(a)
+    lo, hi = np.percentile(ok, [2.5, 97.5])
+    return float(lo), float(hi), int(len(a) - len(ok))
+
+
 def bootstrap_diff(df: pd.DataFrame, m1: str, m2: str, rating: str,
-                   n_boot: int = 10000, seed: int = SEED, chunk: int = 500) -> dict:
-    """Paired bootstrap of rho(m1, rating) - rho(m2, rating) over pairs."""
-    n = len(df)
+                   n_boot: int = 10000, seed: int = SEED, boot: dict | None = None) -> dict:
+    """Song-level paired bootstrap of rho(m1, rating) - rho(m2, rating)."""
     obs = corr(df[m1], df[rating])[0] - corr(df[m2], df[rating])[0]
-    res = dict(n=n, observed=obs, lo=np.nan, hi=np.nan, share_pos=np.nan,
-               dropped=0, n_boot=n_boot)
-    if n < 3:
-        res["dropped"] = n_boot
+    res = dict(n=len(df), observed=obs, lo=np.nan, hi=np.nan, share_pos=np.nan,
+               dropped=n_boot, n_boot=n_boot)
+    if len(df) < 3:
         return res
-    rng = np.random.default_rng(seed)
-    a, b, y = (df[c].to_numpy(float) for c in (m1, m2, rating))
-    diffs = []
-    for start in range(0, n_boot, chunk):
-        k = min(chunk, n_boot - start)
-        idx = rng.integers(0, n, size=(k, n))
-        diffs.append(_row_spearman(a[idx], y[idx]) - _row_spearman(b[idx], y[idx]))
-    d = np.concatenate(diffs)
+    boot = boot or song_bootstrap(df, [m1, m2], [rating], n_boot, seed)
+    d = boot[(m1, rating)] - boot[(m2, rating)]
+    res["lo"], res["hi"], res["dropped"] = ci(d)
     ok = d[~np.isnan(d)]
-    res["dropped"] = int(len(d) - len(ok))
     if len(ok):
-        res["lo"], res["hi"] = (float(v) for v in np.percentile(ok, [2.5, 97.5]))
         res["share_pos"] = float((ok > 0).mean())
     return res
 
 
 def final_category(df: pd.DataFrame) -> pd.Series:
-    """PLAN §2.4 final categories from agreed ratings ('' if none applies)."""
+    """PLAN §2.4 final categories from label-derived scores ('' if none applies)."""
     cat = pd.Series("", index=df.index, dtype=object)
     cat[(df.emotion == 2) & (df.situation == 1)] = "FINE_TRAP"
     cat[(df.emotion == 2) & (df.situation == 0)] = "BROAD_TRAP"
@@ -159,7 +194,7 @@ def trap_table(df: pd.DataFrame, methods) -> pd.DataFrame:
 
 
 def rq2_table(df: pd.DataFrame, methods, min_n: int = MIN_RQ2) -> pd.DataFrame:
-    """Spearman with situation ratings among pairs sharing an emotion family."""
+    """Spearman with situation scores among pairs sharing an emotion family."""
     rows = []
     if "same_emotion_family" not in df:
         return pd.DataFrame([dict(method=m, n_pairs=0, spearman_situation=np.nan,
@@ -170,7 +205,7 @@ def rq2_table(df: pd.DataFrame, methods, min_n: int = MIN_RQ2) -> pd.DataFrame:
         if len(sub) < min_n:
             reason = f"fewer than {min_n} pairs"
         elif _constant(sub.situation):
-            reason = "situation ratings constant in subset"
+            reason = "situation scores constant in subset"
         elif _constant(sub[m]):
             reason = "method scores constant in subset"
         else:
@@ -180,44 +215,57 @@ def rq2_table(df: pd.DataFrame, methods, min_n: int = MIN_RQ2) -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------- data assembly
-def load_gold(path: Path) -> pd.DataFrame:
-    g = pd.read_csv(path, dtype=str, keep_default_na=False)
-    for c in ("emotion", "situation"):
-        g[c] = pd.to_numeric(g[c].str.strip().replace("", np.nan), errors="coerce")
-    return g[["pair_id", "emotion", "situation"]]
+UNCLEAR = "UNCLEAR"
 
 
-def build_frame(pairs: pd.DataFrame, gold: pd.DataFrame, pool: pd.DataFrame,
-                scores: dict[str, pd.DataFrame], labels: pd.DataFrame | None = None
-                ) -> tuple[pd.DataFrame, dict]:
-    """One row per resolved pair scored by every method in `scores`."""
-    df = pairs.merge(gold, on="pair_id", how="left")
+def label_scores(pairs: pd.DataFrame, labels: pd.DataFrame) -> pd.DataFrame:
+    """Label-derived situation and emotion scores (0/1/2) for each pair; NaN situation and
+    emotion if either song is UNCLEAR or has no label."""
+    lab = labels.set_index("song_id")
+    out = pairs[["pair_id"]].copy()
+    get = lambda col, side: pairs[side].map(lab[col])  # noqa: E731
+    for name, fine, broad in (("situation", "central_experience", "situation_family"),
+                              ("emotion", "emotion", "emotion_family")):
+        fa, fb, ba, bb = get(fine, "song_a"), get(fine, "song_b"), get(broad, "song_a"), get(broad, "song_b")
+        out[name] = np.where(fa == fb, 2, np.where(ba == bb, 1, 0)).astype(float)
+        out.loc[fa.isna() | fb.isna(), name] = np.nan
+    unclear = (get("situation_family", "song_a") == UNCLEAR) | (get("situation_family", "song_b") == UNCLEAR)
+    out.loc[unclear, ["situation", "emotion"]] = np.nan
+    return out
+
+
+def build_frame(pairs: pd.DataFrame, labels: pd.DataFrame, pool: pd.DataFrame,
+                scores: dict[str, pd.DataFrame]) -> tuple[pd.DataFrame, dict]:
+    """One row per evaluable pair scored by every method in `scores`."""
+    df = pairs.drop(columns=[c for c in ("same_artist",) if c in pairs]).merge(
+        label_scores(pairs, labels), on="pair_id", how="left")
     resolved = df.emotion.notna() & df.situation.notna()
-    info = dict(n_pairs_file=len(df), n_unresolved=int((~resolved).sum()))
+    info = dict(n_pairs_file=len(df), n_excluded=int((~resolved).sum()))
     df = df[resolved].copy()
     df[["emotion", "situation"]] = df[["emotion", "situation"]].astype(int)
     art = pool.set_index("song_id")["artist"].to_dict()
     df["artist_a"] = df.song_a.map(art).fillna("")
     df["artist_b"] = df.song_b.map(art).fillna("")
     df["same_artist"] = [same_artist(a, b) for a, b in zip(df.artist_a, df.artist_b)]
-    if labels is not None:
-        fam = labels.set_index("song_id")["emotion_family"].to_dict()
-        fa, fb = df.song_a.map(fam), df.song_b.map(fam)
-        df["same_emotion_family"] = (fa == fb) & fa.notna()
+    fam = labels.set_index("song_id")["emotion_family"].to_dict()
+    fa, fb = df.song_a.map(fam), df.song_b.map(fam)
+    df["same_emotion_family"] = (fa == fb) & fa.notna()
     for m, s in scores.items():
         df = df.merge(s[["pair_id", "score"]].rename(columns={"score": m}), on="pair_id", how="inner")
     info["n_scored"] = len(df)
+    info["n_songs"] = len(set(df.song_a) | set(df.song_b))
     return df.reset_index(drop=True), info
 
 
 # ---------------------------------------------------------------- markdown
-def header(title: str, split: str, n: int, unresolved: int, extra: str = "") -> str:
-    s = (f"# {title}\n\nSplit: **{split}**. Pairs evaluated: **{n}**. "
-         f"Unresolved pairs excluded (blank rating or no gold row): **{unresolved}**.")
+def header(title: str, split: str, n: int, excluded: int, extra: str = "") -> str:
+    s = (f"# {title}\n\nSplit: **{split}**. Pairs evaluated: **{n}** (all pairs within the split; "
+         f"scores derived from agreed song labels). Pairs with an UNCLEAR song excluded: **{excluded}**.")
     return s + (" " + extra if extra else "") + "\n\n"
 
 
-def bootstrap_section(df: pd.DataFrame, pair: tuple[str, str], n_boot: int, title: str) -> str:
+def bootstrap_section(df: pd.DataFrame, pair: tuple[str, str], n_boot: int, title: str,
+                      boot: dict | None) -> str:
     m1, m2 = pair
     out = [f"## {title}", ""]
     if m1 not in df or m2 not in df:
@@ -226,81 +274,77 @@ def bootstrap_section(df: pd.DataFrame, pair: tuple[str, str], n_boot: int, titl
         return "\n".join(out + [f"unavailable: only {len(df)} pairs (need at least 10).", ""])
     rows = []
     for rating in ("situation", "emotion"):
-        r = bootstrap_diff(df, m1, m2, rating, n_boot)
+        r = bootstrap_diff(df, m1, m2, rating, n_boot, boot=boot)
         rows.append(dict(rating=rating, n_pairs=r["n"], observed_diff=r["observed"],
                          ci95_low=r["lo"], ci95_high=r["hi"], share_diff_gt_0=r["share_pos"],
                          resamples_dropped_undefined=r["dropped"]))
-    out += [f"Difference: rho({m1}) - rho({m2}) with the given rating; {n_boot} resamples of pairs "
-            f"with replacement (seed {SEED}); 95% percentile interval.", "",
+    out += [f"Difference: rho({m1}) - rho({m2}) with the given label-derived score; {n_boot} "
+            f"song-level resamples (seed {SEED}); 95% percentile interval.", "",
             md_table(pd.DataFrame(rows)), ""]
     return "\n".join(out)
 
 
-LIMIT = ("Limitation: pairs share songs (each song appears in up to 3 pairs), so pairs are not "
-         "fully independent and the intervals are probably somewhat too narrow. Exploratory.")
+LIMIT = ("Pairs share songs, so intervals come from resampling songs, not pairs. With few songs "
+         "the intervals are wide; results are exploratory. Pair-level p-values in summary.csv "
+         "assume independent pairs and are too small; use the intervals.")
 
 
 def write_outputs(df: pd.DataFrame, info: dict, methods: list[str], split: str, out: Path,
-                  n_boot: int, boot_pair: tuple[str, str], has_labels: bool) -> None:
+                  n_boot: int, boot_pair: tuple[str, str]) -> None:
     out.mkdir(parents=True, exist_ok=True)
-    n, unres = len(df), info["n_unresolved"]
-    summ = summary_table(df, methods)
+    n, exc = len(df), info["n_excluded"]
+    keep = df[~df.same_artist]
+    n_ex = n - len(keep)
+    boot_all = song_bootstrap(df, methods, n_boot=n_boot)
+    boot_keep = song_bootstrap(keep, methods, n_boot=n_boot)
+
+    summ = summary_table(df, methods, boot_all)
     summ.to_csv(out / "summary.csv", index=False)
     rq2 = rq2_table(df, methods)
     rq2.to_csv(out / "rq2.csv", index=False)
-    md = header("Summary", split, n, unres)
-    md += ("Spearman with agreed ratings (main result: situation). Cosine ranges differ "
-           "across methods; compare orderings, not score levels.\n\n" + md_table(summ) + "\n\n")
-    md += "## RQ2 subset: pairs whose songs share an emotion family\n\n"
-    if not has_labels:
-        md += "unavailable: data/annotations/song_labels.csv not found.\n\n"
-    else:
-        md += md_table(rq2) + "\n\n"
+    show = ["method", "n_pairs", "spearman_situation", "situation_ci95_low", "situation_ci95_high",
+            "spearman_emotion", "emotion_ci95_low", "emotion_ci95_high"]
+    md = header("Summary", split, n, exc, f"Songs: **{info['n_songs']}**.")
+    md += ("Spearman with label-derived scores (main result: situation), with song-level 95% "
+           f"intervals ({n_boot} resamples). Cosine ranges differ across methods; compare "
+           "orderings, not score levels. " + LIMIT + "\n\n" + md_table(summ[show]) + "\n\n")
+    md += "## RQ2 subset: pairs whose songs share an emotion family\n\n" + md_table(rq2) + "\n\n"
 
     # step 25: same-artist exclusion
-    keep = df[~df.same_artist]
-    n_ex = n - len(keep)
-    summ2 = summary_table(keep, methods)
+    summ2 = summary_table(keep, methods, boot_keep)
     summ2.to_csv(out / "summary_no_same_artist.csv", index=False)
     md += (f"## Excluding same-artist pairs\n\nExcluded {n_ex} same-artist pairs; {len(keep)} remain.\n\n"
-           + md_table(summ2) + "\n")
+           + md_table(summ2[show]) + "\n")
     (out / "summary.md").write_text(md)
 
-    boot = header("Paired bootstrap", split, n, unres) + LIMIT + "\n\n"
-    boot += bootstrap_section(df, boot_pair, n_boot, "All evaluated pairs")
-    boot += "\n" + bootstrap_section(keep, boot_pair, n_boot,
-                                     f"Excluding same-artist pairs ({n_ex} excluded, {len(keep)} remain)")
-    (out / "bootstrap.md").write_text(boot)
+    bmd = header("Paired bootstrap", split, n, exc) + LIMIT + "\n\n"
+    bmd += bootstrap_section(df, boot_pair, n_boot, "All evaluated pairs", boot_all)
+    bmd += "\n" + bootstrap_section(keep, boot_pair, n_boot,
+                                     f"Excluding same-artist pairs ({n_ex} excluded, {len(keep)} remain)",
+                                     boot_keep)
+    (out / "bootstrap.md").write_text(bmd)
 
     # step 26: traps
     tt = trap_table(df, methods)
     tt.to_csv(out / "traps.csv", index=False)
     cat = final_category(df)
-    counts = pd.DataFrame({"final_category": list(CATEGORIES) + [""],
+    counts = pd.DataFrame({"final_category": list(CATEGORIES) + ["OTHER"],
                            "n": [int((cat == c).sum()) for c in CATEGORIES] + [int((cat == "").sum())]})
-    counts["final_category"] = counts.final_category.replace("", "OTHER")
-    cross = pd.crosstab(df.predicted_type, cat.replace("", "OTHER")).reset_index()
-    tiers = (pd.crosstab(df.trap_tier.replace("", "none"), cat.replace("", "OTHER")).reset_index()
-             if (cat.isin(["BROAD_TRAP", "FINE_TRAP"])).any() else None)
-    tmd = header("Emotion traps", split, n, unres)
-    tmd += ("Score = share of (trap, true match) comparisons where the method scores the trap lower "
-            "(ties 0.5). 0.5 = cannot tell them apart; 1.0 = always ranks the trap lower.\n\n"
-            + md_table(tt) + "\n\n## Final categories (agreed ratings)\n\n" + md_table(counts)
-            + "\n\n## Predicted type x final category\n\n" + md_table(cross) + "\n\n")
-    if tiers is not None:
-        trap_rows = df[cat.isin(["BROAD_TRAP", "FINE_TRAP"])]
-        tc = pd.crosstab(trap_rows.trap_tier.replace("", "none"), cat[trap_rows.index]).reset_index()
-        tmd += "## trap_tier among final traps (by drawn tier)\n\n" + md_table(tc) + "\n"
-    else:
-        tmd += "## trap_tier among final traps\n\nunavailable: no final traps.\n"
+    tmd = header("Emotion traps", split, n, exc)
+    tmd += ("Categories from label-derived scores: true match = same central experience; broad trap = "
+            "same emotion, different situation family; fine trap = same emotion, same family, "
+            "different central experience.\n\nScore = share of (trap, true match) comparisons where "
+            "the method scores the trap lower (ties 0.5). 0.5 = cannot tell them apart; 1.0 = always "
+            "ranks the trap lower.\n\n" + md_table(tt) + "\n\n## Category counts\n\n"
+            + md_table(counts) + "\n")
     (out / "traps.md").write_text(tmd)
 
     if split == "dev":
-        write_dev_scores(df, methods, out, n, unres)
+        write_dev_scores(df, methods, out, n, exc)
     plot_figures(df, methods, out / "figures")
 
 
-def write_dev_scores(df: pd.DataFrame, methods, out: Path, n: int, unres: int) -> None:
+def write_dev_scores(df: pd.DataFrame, methods, out: Path, n: int, exc: int) -> None:
     d = df[["pair_id", "predicted_type", "emotion", "situation"]].copy()
     d = d.rename(columns={"emotion": "emo_gold", "situation": "sit_gold"})
     for m in methods:
@@ -308,7 +352,7 @@ def write_dev_scores(df: pd.DataFrame, methods, out: Path, n: int, unres: int) -
         d[f"{m}_rank"] = rankdata(-df[m].to_numpy(float), method="average")
     cols = [c for c in d.columns if c.endswith("_rank")]
     d[cols] = d[cols].astype(float)
-    txt = header("Dev scores (sanity check, step 21)", "dev", n, unres,
+    txt = header("Dev scores (sanity check, step 21)", "dev", n, exc,
                  "Rank 1 = most similar within the method.")
     txt += md_table(d, floatfmt="{:.4g}") + "\n"
     (out / "dev_scores.md").write_text(txt)
@@ -330,7 +374,7 @@ def plot_figures(df: pd.DataFrame, methods, fig_dir: Path) -> None:
             for r, g in enumerate(groups):
                 ax.scatter(r + rng.uniform(-0.15, 0.15, len(g)), g, s=14, alpha=0.7, zorder=3)
             ax.set_xticks([0, 1, 2])
-            ax.set_xlabel(f"{rating} rating")
+            ax.set_xlabel(f"{rating} score (from labels)")
             ax.set_title(m)
         axes[0][0].set_ylabel("similarity score")
         fig.tight_layout()
@@ -340,7 +384,7 @@ def plot_figures(df: pd.DataFrame, methods, fig_dir: Path) -> None:
 
 # ---------------------------------------------------------------- driver
 def main(argv=None, *, out_dir: Path | None = None, pairs_path: Path | None = None,
-         gold_path: Path | None = None, scores_dir: Path = SCORES, pool_path: Path | None = None,
+         scores_dir: Path = SCORES, pool_path: Path | None = None,
          labels_path: Path | None = None, run_config: Path | None = None,
          prompt_files: dict[str, Path] | None = None,
          boot_pair: tuple[str, str] = ("qwen3_sit", "qwen3_emo")) -> int:
@@ -353,14 +397,13 @@ def main(argv=None, *, out_dir: Path | None = None, pairs_path: Path | None = No
 
     out = Path(out_dir) if out_dir else (RESULTS if split == "eval" else RESULTS / "dev")
     pairs_path = Path(pairs_path or DATA / f"pairs_{split}.csv")
-    gold_path = Path(gold_path or ANN / f"pair_gold_{split}.csv")
     pool_path = Path(pool_path or DATA / "song_pool.csv")
     labels_path = Path(labels_path or ANN / "song_labels.csv")
     run_config = Path(run_config or RESULTS / "run_config.json")
 
     if split == "eval":
         check_frozen(run_config, prompt_files or PROMPT_FILES, args.methods)
-    for f in (pairs_path, gold_path):
+    for f in (pairs_path, labels_path):
         if not f.exists():
             raise SystemExit(f"{f} missing.")
 
@@ -380,16 +423,12 @@ def main(argv=None, *, out_dir: Path | None = None, pairs_path: Path | None = No
         raise SystemExit("No score files found for the requested methods.")
     methods = list(scores)
 
-    labels = None
-    if labels_path.exists():
-        from src.validate_annotations import load_labels
-        ids = sorted(set(pairs.song_a) | set(pairs.song_b))
-        labels = load_labels(labels_path, None)
-        labels = labels[labels.song_id.isin(ids)]
-    df, info = build_frame(pairs, load_gold(gold_path), pool, scores, labels)
-    print(f"{split}: {info['n_scored']} pairs scored by all of {methods}; "
-          f"{info['n_unresolved']} unresolved excluded.")
-    write_outputs(df, info, methods, split, out, args.n_boot, boot_pair, labels is not None)
+    from src.validate_annotations import load_labels
+    labels = load_labels(labels_path, None)
+    df, info = build_frame(pairs, labels, pool, scores)
+    print(f"{split}: {info['n_scored']} pairs ({info['n_songs']} songs) scored by all of {methods}; "
+          f"{info['n_excluded']} pairs with an UNCLEAR song excluded.")
+    write_outputs(df, info, methods, split, out, args.n_boot, boot_pair)
     print(f"Wrote results to {out}")
     return 0
 

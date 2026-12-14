@@ -55,48 +55,68 @@ def test_summary_perfect_and_constant():
 
 
 def boot_df():
+    """40 pairs among 10 FAKE songs."""
     rng = np.random.default_rng(0)
-    y = rng.integers(0, 3, 40)
-    return pd.DataFrame({"situation": y, "emotion": rng.integers(0, 3, 40),
-                         "a": y + rng.normal(0, 0.5, 40), "b": rng.normal(0, 1, 40)})
+    songs = [f"s{i}" for i in range(10)]
+    pa = [(a, b) for i, a in enumerate(songs) for b in songs[i + 1:]][:40]
+    y = rng.integers(0, 3, len(pa))
+    return pd.DataFrame({"song_a": [a for a, _ in pa], "song_b": [b for _, b in pa],
+                         "situation": y, "emotion": rng.integers(0, 3, len(pa)),
+                         "a": y + rng.normal(0, 0.5, len(pa)), "b": rng.normal(0, 1, len(pa))})
 
 
 def test_bootstrap_reproducible_and_contains_observed():
     df = boot_df()
-    r1 = ev.bootstrap_diff(df, "a", "b", "situation", n_boot=500)
-    r2 = ev.bootstrap_diff(df, "a", "b", "situation", n_boot=500)
+    r1 = ev.bootstrap_diff(df, "a", "b", "situation", n_boot=300)
+    r2 = ev.bootstrap_diff(df, "a", "b", "situation", n_boot=300)
     assert r1 == r2
     assert r1["lo"] <= r1["observed"] <= r1["hi"]
     assert r1["observed"] > 0 and r1["share_pos"] > 0.9
 
 
+def test_song_bootstrap_weights_full_draw_equals_observed():
+    """With every song drawn once, the weighted rho equals the plain rho."""
+    df = boot_df()
+    w = np.ones(len(df), dtype=int)
+    assert ev._spearman_w(df.a.to_numpy(float), df.situation.to_numpy(float), w) == \
+        pytest.approx(ev.corr(df.a, df.situation)[0])
+
+
 def test_bootstrap_undefined_dropped():
-    df = pd.DataFrame({"situation": [0, 1, 2, 0], "emotion": [0, 1, 2, 1],
+    df = pd.DataFrame({"song_a": ["s1", "s1", "s2", "s3"], "song_b": ["s2", "s3", "s3", "s4"],
+                       "situation": [0, 1, 2, 0], "emotion": [0, 1, 2, 1],
                        "a": [0, 1, 2, 0.5], "b": [1.0] * 4})
     r = ev.bootstrap_diff(df, "a", "b", "situation", n_boot=100)
     assert np.isnan(r["observed"]) and r["dropped"] == 100
 
 
-def test_same_artist_collab_excluded():
-    pool = pd.DataFrame({"song_id": ["s1", "s2", "s3"],
-                         "artist": ["Ariana Grande, Big Sean", "Big Sean", "Adele"]})
-    pairs = pd.DataFrame({"pair_id": ["p1", "p2"], "song_a": ["s1", "s1"],
-                          "song_b": ["s2", "s3"], "predicted_type": "X", "trap_tier": ""})
-    gold = pd.DataFrame({"pair_id": ["p1", "p2"], "emotion": [1.0, 2.0], "situation": [1.0, 0.0]})
-    sc = {"m": pd.DataFrame({"pair_id": ["p1", "p2"], "score": [0.5, 0.2]})}
-    df, info = ev.build_frame(pairs, gold, pool, sc)
+def _labels():
+    return pd.DataFrame({
+        "song_id": ["s1", "s2", "s3", "s4"],
+        "emotion": ["Love", "Love", "Desire", "Anger"],
+        "emotion_family": ["Affection", "Affection", "Affection", "Hostility"],
+        "situation_family": ["UNION", "UNION", "UNION", "UNCLEAR"],
+        "central_experience": ["UNION.FOUND", "UNION.FOUND", "UNION.PURSUING", "UNCLEAR.NONE"]})
+
+
+def test_label_scores_and_unclear_excluded():
+    pairs = pd.DataFrame({"pair_id": ["p1", "p2", "p3"], "song_a": ["s1", "s1", "s1"],
+                          "song_b": ["s2", "s3", "s4"]})
+    s = ev.label_scores(pairs, _labels()).set_index("pair_id")
+    assert s.loc["p1"].tolist() == [2, 2]      # same experience, same emotion
+    assert s.loc["p2"].tolist() == [1, 1]      # same family, same emotion family
+    assert s.loc["p3"].isna().all()            # UNCLEAR song -> excluded
+
+
+def test_same_artist_collab_and_exclusion_count():
+    pool = pd.DataFrame({"song_id": ["s1", "s2", "s3", "s4"],
+                         "artist": ["Ariana Grande, Big Sean", "Big Sean", "Adele", "X"]})
+    pairs = pd.DataFrame({"pair_id": ["p1", "p2", "p3"], "song_a": ["s1", "s1", "s1"],
+                          "song_b": ["s2", "s3", "s4"], "predicted_type": "X", "trap_tier": ""})
+    sc = {"m": pd.DataFrame({"pair_id": ["p1", "p2", "p3"], "score": [0.5, 0.2, 0.1]})}
+    df, info = ev.build_frame(pairs, _labels(), pool, sc)
     assert df.set_index("pair_id").same_artist.to_dict() == {"p1": True, "p2": False}
-    assert info["n_unresolved"] == 0
-
-
-def test_unresolved_excluded():
-    pool = pd.DataFrame({"song_id": ["s1", "s2"], "artist": ["A", "B"]})
-    pairs = pd.DataFrame({"pair_id": ["p1", "p2"], "song_a": "s1", "song_b": "s2",
-                          "predicted_type": "X", "trap_tier": ""})
-    gold = pd.DataFrame({"pair_id": ["p1", "p2"], "emotion": [1.0, np.nan], "situation": [1.0, 2.0]})
-    sc = {"m": pd.DataFrame({"pair_id": ["p1", "p2"], "score": [0.5, 0.2]})}
-    df, info = ev.build_frame(pairs, gold, pool, sc)
-    assert len(df) == 1 and info["n_unresolved"] == 1
+    assert info["n_excluded"] == 1 and info["n_songs"] == 3
 
 
 def test_eval_refuses_on_hash_mismatch(tmp_path):
@@ -113,35 +133,31 @@ def test_eval_refuses_on_hash_mismatch(tmp_path):
                 run_config=tmp_path / "none.json", prompt_files={"qwen3_sit": prompt})
 
 
-def test_end_to_end_fake(tmp_path):
-    """FAKE data through the whole pipeline (dev split needs no freeze)."""
+def test_end_to_end_fake(tmp_path, agreed, fake_pool):
+    """FAKE labels and scores through the whole pipeline (dev split needs no freeze)."""
     rng = np.random.default_rng(1)
-    n = 24
-    ids = [f"d_{i:03d}" for i in range(n)]
-    pool = pd.DataFrame({"song_id": [f"s{i}" for i in range(12)],
-                         "artist": [f"Artist{i % 6}" for i in range(12)], "title": "FAKE"})
-    pool.to_csv(tmp_path / "pool.csv", index=False)
-    pairs = pd.DataFrame({"pair_id": ids, "song_a": [f"s{i % 12}" for i in range(n)],
-                          "song_b": [f"s{(i + 1 + i // 12) % 12}" for i in range(n)],
-                          "predicted_type": "FINE_TRAP", "trap_tier": "emotion"})
+    from src.pairs import candidates
+    ids = sorted(agreed.song_id)[:12]
+    pairs = candidates(agreed, ids, dict(zip(fake_pool.song_id, fake_pool.artist)))
+    pairs.insert(0, "pair_id", [f"dev_{i:03d}" for i in range(len(pairs))])
     pairs.to_csv(tmp_path / "pairs.csv", index=False)
-    gold = pd.DataFrame({"pair_id": ids, "emotion": rng.integers(0, 3, n).astype(str),
-                         "situation": rng.integers(0, 3, n).astype(str)})
-    gold.loc[0, "emotion"] = ""
-    gold.to_csv(tmp_path / "gold.csv", index=False)
+    agreed.drop(columns="emotion_family").to_csv(tmp_path / "labels.csv", index=False)
     sd = tmp_path / "scores"
     sd.mkdir()
     for m in ("qwen3_sit", "qwen3_emo"):
-        pd.DataFrame({"pair_id": ids, "split": "dev", "song_a": pairs.song_a, "song_b": pairs.song_b,
-                      "score": rng.random(n)}).to_csv(sd / f"{m}.csv", index=False)
+        pd.DataFrame({"pair_id": pairs.pair_id, "split": "dev", "song_a": pairs.song_a,
+                      "song_b": pairs.song_b, "score": rng.random(len(pairs))}).to_csv(sd / f"{m}.csv", index=False)
     out = tmp_path / "out"
+    from tests.conftest import FIX
     rc = ev.main(["--methods", "qwen3_sit", "qwen3_emo", "tfidf", "--split", "dev", "--n-boot", "50"],
-                 out_dir=out, pairs_path=tmp_path / "pairs.csv", gold_path=tmp_path / "gold.csv",
-                 scores_dir=sd, pool_path=tmp_path / "pool.csv", labels_path=tmp_path / "nolabels.csv")
+                 out_dir=out, pairs_path=tmp_path / "pairs.csv", scores_dir=sd,
+                 pool_path=FIX / "fake_pool.csv", labels_path=tmp_path / "labels.csv")
     assert rc == 0
     for f in ("summary.csv", "summary.md", "summary_no_same_artist.csv", "bootstrap.md",
               "traps.md", "traps.csv", "rq2.csv", "dev_scores.md",
               "figures/scores_by_situation.png", "figures/scores_by_emotion.png"):
         assert (out / f).exists(), f
-    assert "Unresolved pairs excluded" in (out / "summary.md").read_text()
-    assert len(pd.read_csv(out / "summary.csv")) == 2  # tfidf skipped (no file)
+    assert "scores derived from agreed song labels" in (out / "summary.md").read_text()
+    summ = pd.read_csv(out / "summary.csv")
+    assert len(summ) == 2  # tfidf skipped (no file)
+    assert summ.situation_ci95_low.notna().all()

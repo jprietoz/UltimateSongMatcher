@@ -90,9 +90,9 @@ Label the emotion the narrator expresses, not the mood of the music. The list wa
 - **Perspective:** built into experiences where it applies. For Separation, the narrator's current stance (still attached / moved on) is the perspective. Known gap: no experience for the narrator as wrongdoer in Betrayal (such songs fall back to Separation).
 - **After agreed labels:** No merges (decided 2026-12-14): central experiences with only 1 song are kept. They can't form a true match, but they still form fine traps with other experiences in their family, which is what the study tests. Report the single-song and empty experiences.
 
-### 2.2 Pair ratings (the answer key)
+### 2.2 Pair scores (the answer key)
 
-Both students read both songs and give each pair **two scores**. Ratings are your own judgment from reading the lyrics. They are **not** computed from the song labels, and you rate without looking at the labels. That is how hand ratings can catch cases where the labels miss something.
+**Changed 2026-12-14: no hand pair ratings.** Each pair's two scores are computed from the two songs' **agreed** labels with the tables below (same 0/1/2 meanings). Models never see the labels, so label-defined traps are a fair test. Emotion 1 no longer includes "partial overlap". Pairs with an UNCLEAR song are left out. Nothing checks the labels against a second judgment, so this is a limitation (§8).
 
 **Situation similarity**
 
@@ -110,9 +110,9 @@ Both students read both songs and give each pair **two scores**. Ratings are you
 | 1 | Same family, different specific emotion (e.g., Regret vs. Longing), or partial overlap |
 | 2 | Same or nearly the same emotion |
 
-### 2.3 Predicted pair types (used only to choose pairs)
+### 2.3 Predicted pair types (counts only since 2026-12-14)
 
-Code compares the two songs' **agreed** labels to predict what kind of pair they make. Predicted types decide which pairs get drawn for rating; they are never used as answers.
+Code compares the two songs' **agreed** labels to predict what kind of pair they make. With no draw, predicted types are only reported as counts (`results/pair_candidates.md`); the trap-drawing rule below is no longer used.
 
 | Predicted type | Situation labels | Emotion labels | Purpose |
 |---|---|---|---|
@@ -126,7 +126,7 @@ Pairs with the same family, a different central experience, and a different emot
 
 **Drawing traps (middle option).** For `FINE_TRAP` and `BROAD_TRAP`, draw first from candidates whose songs share the **same specific emotion** (e.g., Regret + Regret), since these are most likely to be rated emotion = 2. Only if there are fewer such candidates than the target, fill the rest from candidates that share just the emotion family (e.g., Regret + Longing). Record which tier each drawn trap came from (`trap_tier = emotion | family`) and report the counts.
 
-### 2.4 Final categories (based on the agreed ratings)
+### 2.4 Final categories (based on the label-derived scores)
 
 | Category | Agreed ratings |
 |---|---|
@@ -146,11 +146,10 @@ A pair drawn as a predicted `FINE_TRAP` only counts as a fine trap if its agreed
 2. The script splits them into 15 dev and 55 eval songs.
 3. It makes every pair within each split: 105 dev pairs and 1,485 eval pairs.
 4. It assigns each pair a predicted type from our agreed labels.
-5. It draws 10 dev and 50 eval pairs, using a target count per type.
-6. We rate those 60 pairs, two scores each.
-7. The models score the same pairs, and we compare their scores with our ratings.
+5. It computes each pair's situation and emotion score from our agreed labels (no hand ratings, since 2026-12-14).
+6. The models score every pair, and we compare their scores with the label-derived scores.
 
-The 1,485 eval pairs are only the pool to draw from. Results are computed on the 50 rated eval pairs.
+Results are computed on all eval pairs without an UNCLEAR song (1,326 of 1,485).
 
 ---
 
@@ -200,16 +199,19 @@ The 1,485 eval pairs are only the pool to draw from. Results are computed on the
     - Spread emotion families and situation families across both sets where feasible, and document any deviations.
     - No song may be in both.
     - Output: `data/splits.json`.
-11. **[CC]** `src/pairs.py` lists every unordered pair within each split (105 dev, 1,485 eval) and assigns each a predicted type (§2.3) from `song_labels.csv`. Output: `results/pair_candidates.md`, with candidate counts per type and split, and per type with same-artist pairs removed.
-12. **[HUMAN]** Choose target counts per type for the 50 eval pairs after seeing the candidate counts (open decision, §6). Dev uses 2 per type where available.
-13. **[CC]** Randomly draw pairs from each type (seed 13):
+11. **[CC] Done 2026-12-14.** `src/pairs.py` lists every unordered pair within each split (105 dev, 1,485 eval) and assigns each a predicted type (§2.3) from `song_labels.csv`. Outputs: `data/pairs_<split>.csv` (all pairs) and `results/pair_candidates.md`, with counts per type and split, and per type with same-artist pairs removed.
+12. ~~Choose target counts per type.~~ **Dropped 2026-12-14** (no draw).
+13. ~~Randomly draw pairs from each type.~~ **Dropped 2026-12-14**: every pair is evaluated. Original design, for the record:
     - No song may appear in more than 3 pairs within a split.
     - Traps: same-specific-emotion candidates first, then fill from same-family candidates (§2.3).
     - If a type has fewer candidates than its target, take all of them and document it.
     - Outputs: `data/pairs_dev.csv` and `data/pairs_eval.csv` (`pair_id, song_a, song_b, predicted_type, trap_tier`).
     - Blind rating sheets in `data/annotations/`: shuffled order, songs only, no predicted type.
 
-### Phase 5: Pair ratings
+### Phase 5: Pair ratings (dropped 2026-12-14)
+
+Hand pair ratings were dropped: pair scores come from the agreed labels (§2.2). Steps 14–17 are kept for the record only. `src/agreement.py --ratings` is unused.
+
 
 14. **[HUMAN]** Each student rates the 10 dev pairs independently (`emotion` 0–2, `situation` 0–2, optional `note`). Compare, then clarify the guidelines. Files: `data/annotations/ratings_dev_<name>.csv`.
 15. **[HUMAN]** Each student rates the 50 eval pairs independently and blind: no labels, no predicted types, no model scores. Files: `data/annotations/ratings_eval_<name>.csv`.
@@ -254,16 +256,16 @@ Every method lives in `src/methods/<name>.py`, exposes `score_pairs(songs_df, pa
 
 ### Phase 7: Evaluation (Jocelyn owns the pipeline)
 
-All metrics use the agreed eval ratings (`pair_gold_eval.csv`), the same pairs for every method.
+All metrics use the label-derived scores (§2.2) on every eval pair without an UNCLEAR song, the same pairs for every method. Pairs share songs, so every interval comes from a **song-level bootstrap**: resample songs with replacement (10,000 times, seed 13) and keep every pair between two drawn songs. Pair-level p-values assume independent pairs and are not reported.
 
 23. **[CC]** `src/evaluate.py` → `results/summary.csv`, one row per method:
     - Spearman correlation (and p-value) between method scores and **situation** ratings: the main result.
     - Spearman correlation with **emotion** ratings, reported separately.
     - *[addition]* Pearson as a secondary number.
 24. **[CC]** *[addition]* Paired bootstrap for the main comparison:
-    - Resample the eval pairs with replacement 10,000 times (seed 13) and recompute ρ(`qwen3_sit`) − ρ(`qwen3_emo`) for situation (and for emotion).
+    - Resample the eval **songs** with replacement 10,000 times (seed 13) and recompute ρ(`qwen3_sit`) − ρ(`qwen3_emo`) for situation (and for emotion). Each method's own ρ also gets a song-level 95% interval in `summary.md`.
     - Report the 95% interval in `results/bootstrap.md`.
-    - Note as a limitation that pairs share songs, so they are not fully independent.
+    - Resampling songs accounts for pairs sharing songs; with 52 songs the intervals are wide.
 25. **[CC]** *[addition]* Same-artist check: rerun steps 23–24 excluding pairs whose songs share any artist (split collaborations on ", ").
 26. **[CC]** Emotion traps → `results/traps.md`:
     - For each method and each trap category (broad, fine; §2.4), compare every trap with every true match.
@@ -284,9 +286,9 @@ All metrics use the agreed eval ratings (`pair_gold_eval.csv`), the same pairs f
 
 ## 5. Analysis Notes
 
-- **Why Spearman:** ratings are ordered categories (0/1/2), and each method's cosine values sit on a different range. Spearman only compares order. With 50 pairs, ρ needs to be roughly 0.28 or more to reach p < 0.05, and a single ρ near 0.4 has a 95% interval of roughly 0.14–0.61, so small differences between methods will not be distinguishable.
+- **Why Spearman:** pair scores are ordered categories (0/1/2), and each method's cosine values sit on a different range. Spearman only compares order. Many pairs share few songs, so the effective sample size is the number of songs, not pairs: use the song-level intervals, not pair-level p-values.
 - **Cosine scores are not comparable across methods.** Compare each method's ordering, never raw score levels between methods.
-- **The sample is designed, not random.** Traps are over-represented on purpose. Results describe performance on a test built around emotion traps, not on all possible song pairs.
+- **All pairs, not a designed sample** (since 2026-12-14). Most pairs differ in both situation and emotion; traps and true matches are a minority, so `traps.md` reports them separately.
 - **Agreement before discussion is the reliability number.** Discussion produces the answer key but inflates agreement, so report the pre-discussion numbers.
 
 ---
@@ -319,7 +321,7 @@ From the archived plan (`docs/PLAN_v1_archive.md`), not part of the core study:
 Sections: Introduction · Related Work · Data and Annotation · Methods · Experimental Setup · Results · Error Analysis · Limitations · Future Work · Team Contributions.
 
 **Limitations to discuss:**
-- Small, deliberately selected pair sample.
+- Few songs (55 eval): many pairs, but they share songs, so intervals are wide.
 - Two annotators.
 - Subjective lyric interpretation.
 - A project-designed situation scheme (don't present it as externally validated). Candidate categories were drafted with LLM help from four emotion-framed public playlists, using model recall rather than lyrics; the thesaurus was written for fiction writers and covers some situations unevenly.
@@ -351,8 +353,8 @@ Sections: Introduction · Related Work · Data and Annotation · Methods · Expe
 | Prompting is noisy | No LLM prompting in the core study; instructions fixed on dev before eval. An LLM only helped draft candidate situation categories from external playlists; all labels and ratings are human |
 | Try retrieval embedders with situation instructions | BGE-M3 baseline; Qwen3 with emotion vs. situation instructions |
 | Get data early | Fixed 70-song playlist; lyrics collected manually |
-| Compare manual pair judgments with model outputs | 60 hand-rated pairs are the answer key for all methods |
-| Use two students | Song labels and pair ratings by both; methods split by owner |
+| Compare manual pair judgments with model outputs | Changed: pair scores derived from both students' agreed song labels for all within-split pairs (hand pair ratings dropped 2026-12-14) |
+| Use two students | Song labels agreed by both; methods split by owner |
 
 ---
 
@@ -366,7 +368,7 @@ data/
   songs.csv                gitignored
   splits.json
   pairs_dev.csv, pairs_eval.csv
-  annotations/             all human data: labels_*, song_labels, ratings_*, pair_gold_*
+  annotations/             all human data: song_labels (agreed), labels_* if any
 guidelines/                annotation_guidelines.md, CHANGELOG.md
 prompts/                   qwen3_emotion.txt, qwen3_situation.txt
 src/
@@ -390,7 +392,6 @@ python -m src.validate_annotations      # check song-label files
 python -m src.agreement --labels        # song-label agreement
 python -m src.splits                    # data/splits.json
 python -m src.pairs                     # candidate counts + pair draw (eval needs data/pair_targets.json)
-python -m src.agreement --ratings       # pair-rating agreement
 python -m src.run_methods               # score drawn pairs -> results/scores/
 python -m src.evaluate --methods tfidf bge_m3 qwen3_emo qwen3_sit --split dev   # dev check
 python -m src.run_methods --freeze      # write results/run_config.json (after dev check)
@@ -408,7 +409,7 @@ pytest
 - Pair scores are symmetric.
 - No song appears in both dev and eval; pairs stay within a split.
 - Predicted-type assignment on hand-made label cases, including pairs that fit no type.
-- Pair draw respects targets and the 3-pairs-per-song cap, and is reproducible with seed 13.
+- Label-derived pair scores (including UNCLEAR exclusion) and the song-level bootstrap are reproducible with seed 13.
 - Annotation validation rejects unknown values and experiences that don't belong to the chosen family.
 - Agreement and weighted kappa on a small known example.
 - TF-IDF keeps "i", "not", and pronouns.
