@@ -44,7 +44,9 @@ CATEGORIES = ("TRUE_MATCH", "BROAD_TRAP", "FINE_TRAP")
 
 # ---------------------------------------------------------------- freeze check
 def sha256_file(path: Path) -> str:
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    """sha256 of the instruction text as the model receives it (stripped), matching
+    run_methods.freeze. Any change to the wording changes the hash."""
+    return hashlib.sha256(Path(path).read_text(encoding="utf-8").strip().encode("utf-8")).hexdigest()
 
 
 def check_frozen(run_config: Path, prompt_files: dict[str, Path], methods) -> None:

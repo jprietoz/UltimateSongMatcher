@@ -133,6 +133,16 @@ def test_eval_refuses_on_hash_mismatch(tmp_path):
                 run_config=tmp_path / "none.json", prompt_files={"qwen3_sit": prompt})
 
 
+def test_freeze_hash_matches_run_methods_and_ignores_trailing_newline(tmp_path):
+    import hashlib
+    f = tmp_path / "p.txt"
+    f.write_text("focus on the situation\n")
+    frozen = hashlib.sha256("focus on the situation".encode("utf-8")).hexdigest()  # as freeze() writes it
+    assert ev.sha256_file(f) == frozen
+    f.write_text("focus on the situations\n")
+    assert ev.sha256_file(f) != frozen
+
+
 def test_end_to_end_fake(tmp_path, agreed, fake_pool):
     """FAKE labels and scores through the whole pipeline (dev split needs no freeze)."""
     rng = np.random.default_rng(1)
